@@ -1,0 +1,17 @@
+# macOS / exFAT metadata
+._*
+.DS_Store
+
+# secrets — never commit keys
+.env
+.env.*
+!.env.example
+
+# node / build
+node_modules/
+dist/
+coverage/
+*.log
+
+# local Claude Code state (skills are committed, local settings are not)
+.claude/settings.local.json
