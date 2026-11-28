@@ -1,0 +1,45 @@
+/*
+ * Design tokens. All colour pairs are checked against --color-bg / --color-surface:
+ *   text ≥ 4.5:1 (WCAG AA body text), borders, badges and focus ring ≥ 3:1 (non-text UI).
+ */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #f5f6f8;          /* panels, cards */
+  --color-text: #16181d;             /* 17.6:1 on bg */
+  --color-text-muted: #4b5160;       /* 7.9:1 on bg, 7.3:1 on surface */
+  --color-border: #737a87;           /* 4.4:1 on bg (UI ≥ 3:1) */
+  --color-border-subtle: #c9ced6;    /* decorative separators only */
+  --color-accent: #1f4fd1;           /* 6.6:1 on bg; buttons, links */
+  --color-accent-hover: #173ea6;
+  --color-on-accent: #ffffff;        /* 6.6:1 on accent */
+  --color-focus: #1f4fd1;            /* focus ring, ≥ 3:1 on bg and surface */
+  --color-badge-bg: #e8edfc;
+  --color-badge-text: #1d3a99;       /* 8.6:1 on badge bg */
+  --color-polish-bg: #f2e9fb;
+  --color-polish-text: #5b1f91;      /* 8.4:1 on polish bg */
+  --color-danger: #b3261e;           /* 6.1:1 on bg */
+  --color-danger-bg: #fdecea;
+  --color-success: #0d6b3b;          /* 6.6:1 on bg */
+  --color-success-bg: #e7f5ec;
+  --color-notice-bg: #fff6e0;
+  --color-notice-text: #5c3d00;      /* 9.4:1 on notice bg */
+  --color-disabled-text: #5f6573;    /* 6.1:1 on bg */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --max-width: 52rem;
+}
