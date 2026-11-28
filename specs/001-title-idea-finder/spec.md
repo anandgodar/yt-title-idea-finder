@@ -34,13 +34,13 @@ A creator planning a video types a topic or niche (e.g. "home espresso for begin
 2. **Given** the creator has generated ideas for a topic and keyword, **When** they click Generate again with the same topic and keyword (including after reloading the page or on another device), **Then** the same 20 titles appear in the same order with the same scores.
 3. **Given** the topic field is empty or contains only spaces, **When** the creator tries to generate, **Then** no ideas are generated and a short message asks them to enter a topic.
 4. **Given** a target keyword is provided, **When** ideas are generated, **Then** ideas that contain the keyword score higher on keyword match than otherwise-similar ideas that do not.
-5. **Given** a title longer than 60 characters, **When** it is displayed, **Then** its character count is visibly marked as over the recommended length and its length sub-score is reduced.
+5. **Given** a title of 60 characters or more, **When** it is displayed, **Then** its character count is visibly marked as over the recommended length and its length sub-score is reduced.
 
 ---
 
 ### User Story 2 - Understand why a title scored the way it did (Priority: P1)
 
-The creator expands any idea to see a breakdown: for each of the five sub-scores, the value, the rule that produced it in plain language, and the concrete evidence from the title (e.g. "52 characters — within the ideal under-60 range", "Power words found: Café-Quality, Under", "Keyword 'espresso machine' not found").
+The creator expands any idea to see a breakdown: for each of the five sub-scores, the value, the rule that produced it in plain language, and the concrete evidence from the title (e.g. "52 characters — within the ideal 30–59 range", "Power words found: Café-Quality, Under", "Keyword 'espresso machine' not found").
 
 **Why this priority**: Scores without explanation are not trustworthy and do not teach the creator how to write better titles. Transparent scoring is a core project principle.
 
@@ -144,7 +144,7 @@ A creator who has configured their own language-model API key can switch on "AI 
 - **FR-012**: Power-word scoring MUST be based on a fixed, documented list of power words and phrases, matched case-insensitively, with each distinct match counted once (a multi-word phrase counts as one). The sub-score MUST follow a sweet-spot curve that penalizes stuffing: 0 found → 0, 1 → 60, 2 → 100, 3 → 90, 4 or more → 70. The explanation MUST list the words that were found and, when 3 or more are found, state that the score was reduced for stuffing.
 - **FR-013**: Keyword-match scoring MUST reflect whether, and how prominently (e.g. nearer the start), the keyword appears in the title; when no keyword is given, it MUST be scored against the topic's main terms.
 - **FR-014**: Curiosity scoring MUST be the sum of five equal checks worth 20 points each (0, 20, 40, 60, 80, or 100): (1) an open question or "why/how" hook, (2) a specific number, (3) a contrast (e.g. "vs", "instead of", "mistake"), (4) a promised outcome or benefit, (5) a curiosity-gap phrase from a fixed, documented list (e.g. "secret", "nobody tells you", "actually"). The explanation MUST list which checks passed and which did not.
-- **FR-014a**: Clarity scoring MUST be the sum of five equal checks worth 20 points each: (1) no filler words from a fixed, documented list (e.g. "very", "just", "basically", "stuff", "things"), (2) no unexplained jargon or acronyms from a fixed, documented list, (3) 12 words or fewer, (4) the topic's main terms appear in the title, (5) no shouting (at most one ALL-CAPS word and no repeated "!!" or "??"). The explanation MUST list which checks passed and which did not, naming any offending words.
+- **FR-014a**: Clarity scoring MUST be the sum of five equal checks worth 20 points each: (1) no filler words from a fixed, documented list (e.g. "very", "just", "basically", "stuff", "things"), (2) no unexplained jargon or acronyms from a fixed, documented list, (3) 12 words or fewer, (4) the topic's main terms appear in the title (main terms are the topic's words minus a fixed, documented stopword list; the check passes when the title contains all main terms, or at least 2 of them when the topic has more than 3), (5) no shouting (at most one ALL-CAPS word and no repeated "!!" or "??"). The explanation MUST list which checks passed and which did not, naming any offending words.
 
 **Explanation**
 

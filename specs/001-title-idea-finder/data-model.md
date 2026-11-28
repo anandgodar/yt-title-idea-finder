@@ -37,8 +37,8 @@ except an optional `localStorage` sort preference. Code signatures live in
 
 | Field        | Type             | Notes |
 |--------------|------------------|-------|
-| `id`         | `string`         | `${seed.toString(36)}-${index}`; stable React key |
-| `index`      | `number`         | 0–19 position in generated order; used for the original-order sort and tie-breaks (FR-017) |
+| `id`         | `string`         | `${seed.toString(36)}-${index}`; stable React key. Never sent to the model |
+| `index`      | `number`         | 0–19 position in generated order; used for the original-order sort and tie-breaks (FR-017), and as the integer wire `id` in the AI polish request and reply (research R9) |
 | `text`       | `string`         | Display title (title case); the exact string copied and exported |
 | `pattern`    | `PatternId`      | Exactly one (FR-004) |
 | `templateId` | `string`         | e.g. `mf-3`; for debugging and tests, not shown in the UI |
@@ -101,7 +101,7 @@ The UI keeps `original: IdeaSet` (always rules) and `polished: IdeaSet | null`. 
 | Component     | Rule summary |
 |---------------|--------------|
 | Curiosity     | 5 × 20-point checks: question/why/how hook · specific number · contrast · promised outcome · curiosity-gap phrase |
-| Clarity       | 5 × 20-point checks: no filler · no jargon/acronym · ≤ 12 words · topic main terms present · no shouting (≤ 1 ALL-CAPS word, no `!!`/`??`) |
+| Clarity       | 5 × 20-point checks: no filler · no jargon/acronym · ≤ 12 words · topic main terms present (all, or ≥ 2 when there are more than 3) · no shouting (≤ 1 ALL-CAPS word, no `!!`/`??`) |
 | Length        | 30–59 → 100; < 30 → 100 − 4·(30 − n); ≥ 60 → 85 − 5·(n − 60); floored at 0 |
 | Power words   | Distinct matches → 0:0, 1:60, 2:100, 3:90, 4+:70; stuffing note when ≥ 3 (FR-012) |
 | Keyword match | Phrase in first 20 characters 100 · phrase later 80 · all words, not contiguous 50 · some words 25 · none 0; with no keyword, the % of topic main terms present |
@@ -134,8 +134,8 @@ The UI keeps `original: IdeaSet` (always rules) and `polished: IdeaSet | null`. 
 ```
 
 - A new Generate while polishing aborts the in-flight request (`AbortController`).
-- Sort, filter and expanded state persist across Generate and polish changes. `expandedId` resets
-  on a new Generate because ids change.
+- Sort and filter persist across Generate and polish changes. `expandedId` persists across polish
+  changes (polished ideas keep their ids) but resets to `null` on a new Generate because ids change.
 - Export is enabled iff `original !== null` (FR-024).
 
 ## ExportFile

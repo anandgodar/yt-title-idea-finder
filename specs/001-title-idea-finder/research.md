@@ -118,7 +118,7 @@ planning:
   beginners, beginner"). Duplicates are removed and original order is kept. If every word is a
   stopword, all words count as main terms.
 - **Used by**: clarity check 4 (topic terms present: a title passes if it contains **all** main
-  terms, or at least 2 when there are more than 3); keyword match when no keyword is given; and the
+  terms, or at least 2 when there are more than 3; this threshold is also stated in spec FR-014a); keyword match when no keyword is given; and the
   generator's `{keyword}` fallback (main terms joined with spaces).
 
 ## R7. CSV export
@@ -156,30 +156,43 @@ planning:
 - **Model**: `import.meta.env.VITE_ANTHROPIC_MODEL ?? 'claude-haiku-5-5'` (user's choice; the
   current Haiku is small, fast and cheap, at $0.10 / $0.50 per MTok).
 - **Request**: `client.messages.create({ model, max_tokens: 2048, system, messages: [user],
+  thinking: { type: 'disabled' },
   output_config: { effort: 'low', format: { type: 'json_schema', schema } } },
   { timeout: 15_000, maxRetries: 1, signal })`.
   - Structured output (`output_config.format`) guarantees the reply's JSON shape:
     `{ "titles": [ { "id": int, "title": string } ] }`. No assistant prefill (it returns a 400 on
     current models).
+  - **Wire id**: the `id` sent to and returned by the model is the idea's **integer `index`
+    (0–19)**, not the string `TitleIdea.id` (`${seed.toString(36)}-${index}`). Integers are short,
+    easy for the model to copy back, and match the schema's `int` type. The string `TitleIdea.id`
+    never leaves the browser. Each reply item is mapped back to its idea by `index`.
   - `effort: 'low'` because this is a short rewrite task. Haiku 5.5 defaults to `medium`.
-    Thinking is left at its default (adaptive). `temperature` is not sent, because non-default
-    sampling parameters return a 400 on Haiku 5.5.
-  - Input sent: the topic, the keyword, and the 20 `{id, pattern, title}` items only (the spec's
-    privacy assumption). The system prompt asks the model to keep each title's pattern, keep
-    the keyword when the original had it, stay under 60 characters, and leave out clickbait the
-    original did not have.
+    `temperature` is not sent, because non-default sampling parameters return a 400 on Haiku 5.5.
+  - **Thinking disabled**: a rewrite of 20 short titles needs no reasoning, and thinking tokens
+    count against `max_tokens`, so a long think could stop the reply at `max_tokens` and force a
+    fallback. Haiku 5.5 accepts `thinking: { type: 'disabled' }` at effort `high` or below, and it
+    works together with `effort: 'low'` and `output_config.format`. The field is sent **only when
+    `model === DEFAULT_MODEL`**. If the user sets `VITE_ANTHROPIC_MODEL` to another model, the
+    `thinking` field is left out and `effort: 'low'` alone keeps the call short, because some current
+    models (e.g. Claude Opus 5.5, Claude Sonnet 5.5, Claude Fable 5.x) reject `{ type: 'disabled' }`
+    with a 400.
+  - Input sent: the topic, the keyword, and the 20 `{id, pattern, title}` items only, with `id` =
+    `index` (the spec's privacy assumption). The system prompt asks the model to keep each title's
+    pattern, keep the keyword when the original had it, stay under 60 characters, and leave out
+    clickbait the original did not have.
 - **Validation of the reply** (FR-028 "unusable output"): `stop_reason` must be `end_turn`. On
   `refusal`, `max_tokens` or anything else, the call counts as failed. Haiku 5.5 has no server-side
-  refusal fallback, so the local rule-based fallback covers it. The JSON must parse, contain exactly
-  the 20 ids sent, and every title must be a non-empty string of at most 120 graphemes after
+  refusal fallback, so the local rule-based fallback covers it. The JSON must parse, and its `id`
+  values must be exactly the integers 0–19 sent, each appearing once (a missing, extra, duplicate or
+  non-integer id fails). Every title must be a non-empty string of at most 120 graphemes after
   trimming. Any failure means fall back to the original ideas.
 - **Errors**: one `try/catch` per polish run. `Anthropic.APIConnectionError` (offline),
   `Anthropic.AuthenticationError` (bad key), `Anthropic.RateLimitError`, `Anthropic.APIError` (other
   status) and an abort or timeout each map to a short message in a non-blocking notice ("AI polish
   unavailable: couldn't reach Anthropic. Showing the original ideas."). Raw key material and full
   error bodies are never logged.
-- **Re-scoring**: polished text goes through the same `scoreTitle()`. The idea keeps its `pattern`
-  and `index` and gets `polished: true` (FR-027). The original `IdeaSet` stays in state, so turning
+- **Re-scoring**: polished text goes through the same `scoreTitle()`. The idea, found by `index`,
+  keeps its `id`, `pattern` and `index` and gets `polished: true` (FR-027). The original `IdeaSet` stays in state, so turning
   polish off restores it with no recomputation (FR-029).
 - **Key detection**: `isPolishAvailable = Boolean(import.meta.env.VITE_ANTHROPIC_API_KEY?.trim())`,
   checked once at startup. With no key the toggle is `disabled` and has `aria-describedby` pointing
@@ -213,7 +226,10 @@ planning:
   `vite preview`, run with **no** API key. Steps: type a topic → Generate → expect 20 rows → expand
   one row → filter "Versus" (4 shown) → sort high to low → Copy (clipboard permission granted) →
   Export (the downloaded file has 21 lines and the header matches) → AI polish toggle is disabled
-  with its explanation → `@axe-core/playwright` reports no violations (SC-008).
+  with its explanation → `@axe-core/playwright` reports no violations (SC-008). Throughout the
+  test, a `page.on('request')` listener records every request, and the test asserts all of them
+  went to the preview server's origin, with none to `api.anthropic.com` or any other host (FR-031,
+  SC-007).
 - **Dev dependency justification**: `@axe-core/playwright` is the only extra. It makes SC-008's
   "automated accessibility check" executable in the same smoke test, and the alternative is a
   manual-only check.
