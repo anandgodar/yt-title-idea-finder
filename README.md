@@ -21,6 +21,14 @@ filter, copy and export the ideas as CSV.
 - **Optional AI polish.** If you configure your own Anthropic API key locally, an off-by-default
   "AI polish" switch rewrites the titles. Polished titles are re-scored by the same rules.
 
+
+![20 scored title ideas for "home espresso for beginners"](docs/screenshots/app-results.png)
+
+<table><tr>
+<td><img src="docs/screenshots/app-why-this-score.png" alt="Why this score panel with pass/fail evidence"></td>
+<td><img src="docs/screenshots/app-filter-sort.png" alt="Filtered by pattern and sorted by score"></td>
+</tr></table>
+
 ## Getting started
 
 Requires Node.js 20 or later.
@@ -93,3 +101,29 @@ tests/unit/      Vitest
 tests/e2e/       Playwright smoke test
 specs/           feature spec, plan, research, contracts and tasks
 ```
+
+## How this was built: GitHub Spec Kit + Claude Code
+
+This app was built end to end with [GitHub Spec Kit](https://github.com/github/spec-kit) (Specify CLI 1.4.6)
+driving Claude Code, one stage at a time, with a commit after each stage. Every Spec Kit artifact is in
+[`specs/001-title-idea-finder/`](specs/001-title-idea-finder/) and the project principles are in
+[`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+
+| Stage | Command | Output |
+|---|---|---|
+| Init | `specify init yt-title-idea-finder --integration claude` | `.specify/` templates and scripts, `.claude/skills/speckit-*` |
+| Constitution | `/speckit-constitution` | six principles (simplicity, offline-first, no committed secrets, transparent scoring, tests, accessibility) |
+| Specify | `/speckit-specify` | [`spec.md`](specs/001-title-idea-finder/spec.md): 5 user stories, 35 requirements |
+| Clarify | `/speckit-clarify` | 5 questions answered: scoring formulas, CSV format, AI provider |
+| Plan | `/speckit-plan` | [`plan.md`](specs/001-title-idea-finder/plan.md), research, data model, contracts, quickstart |
+| Tasks | `/speckit-tasks` | [`tasks.md`](specs/001-title-idea-finder/tasks.md): 60 tasks in 8 phases |
+| Analyze | `/speckit-analyze` | found 1 high-severity spec bug (AI-polish id type mismatch) and 7 smaller issues, all fixed before coding |
+| Implement | `/speckit-implement` | the app: 60/60 tasks, 195 unit tests, Playwright smoke test with an accessibility scan |
+
+<table><tr>
+<td><img src="docs/screenshots/spec.png" alt="spec.md"></td>
+<td><img src="docs/screenshots/tasks.png" alt="tasks.md"></td>
+</tr><tr>
+<td><img src="docs/screenshots/analyze-fixes.png" alt="Fixes applied after /speckit-analyze"></td>
+<td><img src="docs/screenshots/tests-passing.png" alt="npm test: 195 tests passing"></td>
+</tr></table>
