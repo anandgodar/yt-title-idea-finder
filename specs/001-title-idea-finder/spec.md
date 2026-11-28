@@ -8,6 +8,16 @@
 
 **Input**: User description: "Build \"YouTube Title Idea Finder\". A creator types a topic or niche (for example \"home espresso for beginners\") and optionally a target keyword, then clicks Generate and gets 20 YouTube title ideas. Each idea is labelled with one title pattern: outcome + constraint (\"Make Café-Quality Espresso at Home for Under $200\"), mistake + fix, number + method, versus, or question. Each idea gets an overall score from 0 to 100 built from five visible sub-scores: curiosity, clarity, length (ideal is under 60 characters; show the character count), power words, and keyword match. The user can sort by score, filter by pattern, expand a title to see why it scored the way it did, copy a single title to the clipboard, and export all 20 ideas as a CSV file (title, pattern, characters, each sub-score, total). The same input always gives the same 20 ideas. An optional \"AI polish\" toggle can rewrite ideas with an LLM when an API key is configured; without a key the toggle is disabled with a short explanation, and everything else still works. There are no user accounts and no data is stored on a server."
 
+## Clarifications
+
+### Session 2026-11-28
+
+- Q: How should the curiosity sub-score (0–100) be calculated? → A: Five equal checks worth 20 points each — open question/"why/how" hook, specific number, contrast, promised outcome/benefit, curiosity-gap phrase from a fixed list.
+- Q: How should the clarity sub-score (0–100) be calculated? → A: Five equal checks worth 20 points each — no filler words (fixed list), no unexplained jargon/acronyms (fixed list), 12 words or fewer, topic's main terms present, no shouting (≤1 ALL-CAPS word, no "!!"/"??").
+- Q: How should the number of power words found convert into the power-words sub-score? → A: Sweet spot with stuffing penalty — 0 → 0, 1 → 60, 2 → 100, 3 → 90, 4+ → 70 (distinct matches, case-insensitive, multi-word phrases count once).
+- Q: What exact format should the exported CSV file use? → A: UTF-8 with BOM, comma-separated, RFC 4180 quoting, CRLF line endings, headers `Title,Pattern,Characters,Curiosity,Clarity,Length,Power Words,Keyword Match,Total`, whole-number scores, pattern as display label.
+- Q: Which language-model provider should the optional AI polish call? → A: Anthropic Claude only — `VITE_ANTHROPIC_API_KEY` plus optional `VITE_ANTHROPIC_MODEL` with a small, fast default model.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Generate 20 scored title ideas from a topic (Priority: P1)
@@ -64,7 +74,7 @@ The creator narrows down the 20 ideas: sorts by total score (highest first, or l
 
 ### User Story 4 - Export all ideas as a CSV file (Priority: P2)
 
-The creator exports all 20 ideas to a CSV file to keep, share with an editor, or compare in a spreadsheet. The file contains one row per idea with columns: title, pattern, characters, curiosity, clarity, length, power words, keyword match, total.
+The creator exports all 20 ideas to a CSV file to keep, share with an editor, or compare in a spreadsheet. The file contains one row per idea with columns: Title, Pattern, Characters, Curiosity, Clarity, Length, Power Words, Keyword Match, Total.
 
 **Why this priority**: Valuable for creators who plan in spreadsheets, but secondary to finding a good title in the app.
 
@@ -72,7 +82,7 @@ The creator exports all 20 ideas to a CSV file to keep, share with an editor, or
 
 **Acceptance Scenarios**:
 
-1. **Given** a generated list, **When** the creator clicks Export CSV, **Then** a file downloads containing a header row and exactly 20 data rows with the columns title, pattern, characters, curiosity, clarity, length, power words, keyword match, total.
+1. **Given** a generated list, **When** the creator clicks Export CSV, **Then** a file downloads containing a header row and exactly 20 data rows with the columns Title, Pattern, Characters, Curiosity, Clarity, Length, Power Words, Keyword Match, Total.
 2. **Given** a filter is active, **When** the creator exports, **Then** all 20 ideas are still included, in the currently selected sort order.
 3. **Given** a title containing commas, quotation marks, or accented characters, **When** the file is opened in a common spreadsheet application, **Then** the title appears intact in a single cell.
 4. **Given** no ideas have been generated yet, **When** the creator views the page, **Then** the Export action is unavailable.
@@ -131,9 +141,10 @@ A creator who has configured their own language-model API key can switch on "AI 
 - **FR-009**: System MUST compute an overall score (integer 0–100) as a documented weighted combination of the five sub-scores; by default the five sub-scores are weighted equally.
 - **FR-010**: Length scoring MUST give full credit to titles of 30–59 characters, reduce the score for titles under 30 characters, and reduce it progressively for titles of 60 characters or more.
 - **FR-011**: System MUST display each title's character count, visibly marking counts of 60 or more as over the recommended length.
-- **FR-012**: Power-word scoring MUST be based on a fixed, documented list of power words; the explanation MUST list the words that were found.
+- **FR-012**: Power-word scoring MUST be based on a fixed, documented list of power words and phrases, matched case-insensitively, with each distinct match counted once (a multi-word phrase counts as one). The sub-score MUST follow a sweet-spot curve that penalizes stuffing: 0 found → 0, 1 → 60, 2 → 100, 3 → 90, 4 or more → 70. The explanation MUST list the words that were found and, when 3 or more are found, state that the score was reduced for stuffing.
 - **FR-013**: Keyword-match scoring MUST reflect whether, and how prominently (e.g. nearer the start), the keyword appears in the title; when no keyword is given, it MUST be scored against the topic's main terms.
-- **FR-014**: Curiosity and clarity scoring MUST be based on fixed, documented rules (e.g. presence of an open question, a number, a contrast, or a promised outcome for curiosity; plain wording, no filler or jargon, sensible length for clarity).
+- **FR-014**: Curiosity scoring MUST be the sum of five equal checks worth 20 points each (0, 20, 40, 60, 80, or 100): (1) an open question or "why/how" hook, (2) a specific number, (3) a contrast (e.g. "vs", "instead of", "mistake"), (4) a promised outcome or benefit, (5) a curiosity-gap phrase from a fixed, documented list (e.g. "secret", "nobody tells you", "actually"). The explanation MUST list which checks passed and which did not.
+- **FR-014a**: Clarity scoring MUST be the sum of five equal checks worth 20 points each: (1) no filler words from a fixed, documented list (e.g. "very", "just", "basically", "stuff", "things"), (2) no unexplained jargon or acronyms from a fixed, documented list, (3) 12 words or fewer, (4) the topic's main terms appear in the title, (5) no shouting (at most one ALL-CAPS word and no repeated "!!" or "??"). The explanation MUST list which checks passed and which did not, naming any offending words.
 
 **Explanation**
 
@@ -149,8 +160,8 @@ A creator who has configured their own language-model API key can switch on "AI 
 
 **Export**
 
-- **FR-021**: Users MUST be able to export all 20 current ideas (regardless of active filter, in the current sort order) as a CSV file with a header row and the columns: title, pattern, characters, curiosity, clarity, length, power words, keyword match, total.
-- **FR-022**: The CSV MUST open correctly in common spreadsheet applications, preserving accented characters, symbols, commas, and quotation marks in titles.
+- **FR-021**: Users MUST be able to export all 20 current ideas (regardless of active filter, in the current sort order) as a CSV file with exactly this header row: `Title,Pattern,Characters,Curiosity,Clarity,Length,Power Words,Keyword Match,Total`. Scores and character counts MUST be whole numbers; Pattern MUST be the display label (e.g. "Mistake + Fix").
+- **FR-022**: The CSV MUST be UTF-8 encoded with a leading byte-order mark, comma-separated, quoted per RFC 4180 (fields containing commas, quotes, or line breaks wrapped in double quotes; inner quotes doubled), with CRLF line endings, so it opens correctly in common spreadsheet applications with accented characters, symbols, commas, and quotation marks in titles preserved.
 - **FR-023**: The exported file name MUST include a readable form of the topic (e.g. `title-ideas-home-espresso-for-beginners.csv`).
 - **FR-024**: The Export action MUST be unavailable until ideas have been generated.
 
@@ -162,10 +173,11 @@ A creator who has configured their own language-model API key can switch on "AI 
 - **FR-028**: If polishing fails for any reason, System MUST show the original rule-based ideas with a short, non-blocking notice.
 - **FR-029**: Turning AI polish off MUST restore the original deterministic ideas for the current input.
 - **FR-030**: The API key MUST be the creator's own, configured locally; the product MUST NOT ship with or display a shared key.
+- **FR-030a**: AI polish MUST use Anthropic Claude as its only provider, called directly from the browser. Configuration MUST be via `VITE_ANTHROPIC_API_KEY` (required to enable polish) and `VITE_ANTHROPIC_MODEL` (optional; defaults to a small, fast Claude model), both listed in `.env.example`.
 
 **Privacy, accessibility, performance**
 
-- **FR-031**: System MUST NOT require accounts or sign-in and MUST NOT send or store creator input or results on any server owned by the product. (The only outbound request permitted is the optional AI polish call to the creator's chosen language-model provider, and only when the creator enables it.)
+- **FR-031**: System MUST NOT require accounts or sign-in and MUST NOT send or store creator input or results on any server owned by the product. (The only outbound request permitted is the optional AI polish call to Anthropic using the creator's own key, and only when the creator enables it.)
 - **FR-032**: All functionality MUST be operable with a keyboard alone, with visible focus and a logical tab order.
 - **FR-033**: When results are generated or change (sort, filter, polish), the change MUST be announced to assistive technology.
 - **FR-034**: Text and controls MUST meet WCAG 2.1 AA contrast requirements.
@@ -203,7 +215,7 @@ A creator who has configured their own language-model API key can switch on "AI 
 - When no keyword is provided, keyword match is measured against the topic's main terms so every idea still has all five sub-scores and the CSV always has the same columns.
 - Export includes all 20 ideas in the current sort order, ignoring filters, because the request says "all 20 ideas".
 - AI polish is inherently non-deterministic; the determinism guarantee applies to the default (unpolished) output, which remains available by turning polish off.
-- The creator configures their own language-model API key locally; choosing a specific provider is a planning decision. Using it sends only the generated titles and the topic/keyword to that provider.
+- The creator configures their own Anthropic API key locally (see FR-030a); the exact default model is a planning decision. Using AI polish sends only the generated titles and the topic/keyword to Anthropic.
 - No history of past generations is kept between sessions in this version; at most, minor preferences (such as last sort choice) may be remembered in the creator's own browser.
 - Copy and download rely on standard browser capabilities; when blocked, a manual fallback is offered.
 - No analytics, tracking, or accounts are included.
