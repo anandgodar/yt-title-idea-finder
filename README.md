@@ -49,6 +49,27 @@ npm run dev          # http://localhost:5173
 | `npm run test:e2e` | Playwright smoke test in Chromium, with an accessibility scan. Builds and previews **without** a key. Run `npx playwright install chromium` once first. |
 | `npm run lint` | ESLint, including the `Math.random` ban and the "core never imports UI or network code" rule in `src/lib` |
 | `npm run typecheck` | `tsc --noEmit` for the app and the tool configs |
+| `npm run bench` | Title quality benchmark (see below) |
+
+## Title quality benchmark
+
+`npm run bench` generates a fixed set of 10 topics × 20 ideas (`bench/topics.json`). It prints a
+Markdown report: the average total, the five sub-score averages, the zero-power-word and 60+-character
+counts, each next to the committed baseline (`bench/baseline.json`) with the Δ and the target status.
+It also runs a rule-based grammar check on the 320 titles for the 16 tricky topics in
+`bench/tricky-topics.json`. It works offline, needs no API key, and gives the same output on every run.
+
+| Command | Effect |
+|---|---|
+| `npm run bench` | Print the report |
+| `npm run bench -- --check` | Merge gate: exit 1 if the average total or any sub-score average is **below** the baseline, or any tricky-topic grammar problem is found. Equal to baseline passes. Missing a target (total ≥ 75, zero-power < 20%, 60+ < 5%) is reported but does not fail the gate. |
+| `npm run bench -- --write-baseline` | Capture `bench/baseline.json` when there is none |
+| `npm run bench -- --write-baseline --reason "…"` | Reset the baseline: the old figures are kept as `previous` together with the reason |
+
+**Merge rule**: any change to generation (templates, word lists, topic handling) must pass
+`npm run bench -- --check` and include the before/after report in its description. Never change the
+scorer or a scoring constant to raise the numbers. To reset the baseline, first run `--check` against
+the old baseline, then run `--write-baseline --reason "…"`.
 
 ## How scoring works
 
@@ -93,12 +114,14 @@ npm run dev
 src/lib/         pure, deterministic core (no React, DOM or network)
   config.ts      all tunable values
   generator.ts   template-based generation (seeded FNV-1a → mulberry32)
+  grammar.ts     offline phrase analysis for articles and agreement in templates
   scorer.ts      the five sub-scores and the total
   csv.ts         RFC 4180 CSV export
   polish/        optional AI polish, the only module that talks to the network
 src/app/         React UI and browser glue (clipboard, download)
 tests/unit/      Vitest
 tests/e2e/       Playwright smoke test
+bench/           title quality benchmark, fixtures, grammar checker and baseline
 specs/           feature spec, plan, research, contracts and tasks
 ```
 

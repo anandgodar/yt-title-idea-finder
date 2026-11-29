@@ -1,7 +1,11 @@
 // Authoring invariants for TEMPLATES (specs/002-better-title-templates data-model.md § Template,
 // contracts/template-syntax.md § Authoring checklist).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as config from '../../src/lib/config';
 import { PATTERNS, SLOT_WORDS, TEMPLATES } from '../../src/lib/config';
+import { fnv1a32 } from '../../src/lib/random';
 import { subjectOf } from '../../src/lib/generator';
 import { scoreCuriosity, scorePowerWords } from '../../src/lib/scorer';
 import type { PatternId, Template, TopicTrait } from '../../src/lib/types';
@@ -135,5 +139,30 @@ describe('power words and curiosity by construction (FR-004, FR-005)', () => {
 describe('pattern markers (FR-006)', () => {
   it.each(ALL.map((a) => [a.t.id, a.pattern, a.t]))('%s carries the %s marker', (_id, pattern, t) => {
     expect(hasPatternMarker(pattern, t.text)).toBe(true);
+  });
+});
+
+// FR-011 / SC-008 (research R9 test 1): the scorer and every scoring constant are byte-identical
+// to the pre-feature capture in tests/unit/fixtures/scorer-hashes.json.
+describe('scorer integrity', () => {
+  const hashes: { scorerTs: number; exports: Record<string, number> } = JSON.parse(
+    readFileSync(join(__dirname, 'fixtures/scorer-hashes.json'), 'utf8'),
+  );
+
+  it('src/lib/scorer.ts is unchanged', () => {
+    const text = readFileSync(join(__dirname, '../../src/lib/scorer.ts'), 'utf8').replace(/\r\n/g, '\n');
+    expect(fnv1a32(text)).toBe(hashes.scorerTs);
+  });
+
+  it('covers all 12 scoring exports', () => {
+    expect(Object.keys(hashes.exports).sort()).toEqual(
+      ['CHECKS', 'CHECK_POINTS', 'CLARITY', 'CURIOSITY', 'EVIDENCE', 'KEYWORD', 'LENGTH', 'POWER_CURVE', 'POWER_WORDS', 'RULE_TEXT', 'STOPWORDS', 'WEIGHTS'].sort(),
+    );
+  });
+
+  it.each(Object.keys(hashes.exports).map((k) => [k]))('config.%s is unchanged', (name) => {
+    const value = (config as Record<string, unknown>)[name];
+    expect(value, name).toBeDefined();
+    expect(fnv1a32(JSON.stringify(value))).toBe(hashes.exports[name]);
   });
 });

@@ -61,12 +61,13 @@ curiosity. Then revert the edit.
 npm run dev
 ```
 
-| Input | Look for |
+| Input (topic + keyword) | Look for |
 |---|---|
-| `espresso machine` | No "Does Espresso Machine"; you see "an Espresso Machine" (US1-1) |
-| `sourdough starters` | "Why Sourdough Starters Fail", never "Fails" or "a Sourdough Starters" (US1-2) |
-| `electric guitar` / `ukulele` | "an Electric Guitar" / "a Ukulele" (US1-3) |
-| `budget meal prep for college students` | Grammatical titles, mostly under 60 characters (US1-4) |
+| `espresso machine` | No "Does Espresso Machine"; the topic takes an article where a verb needs one ("Why Is the Espresso Machine So Hard to Master?") (US1-1) |
+| `espresso machine` + `milk frothing` | "Honest Review: Is an Espresso Machine Really Worth It?" (US1-1) |
+| `sourdough starters` (+ `hydration`) | "Are Sourdough Starters…", "Why Your Sourdough Starters Fail (and the Easy Fix)"; never "Fails" or "a Sourdough Starters" (US1-2) |
+| `electric guitar` + `chords` / `ukulele` + `chords` | "an Electric Guitar" / "a Ukulele" (US1-3) |
+| `budget meal prep for college students` | Grammatical titles; at least one per pattern under 60 characters (US1-4) |
 | any topic | 20 ideas, 4 per pattern, same output after a reload (US1-5, US3-2) |
 
 ## 6. Final change (FR-015a, FR-020)

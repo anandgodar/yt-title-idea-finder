@@ -105,10 +105,10 @@ description: "Task list for 002-better-title-templates"
 
 **Independent Test**: `npm test` passes with scorer.test.ts unchanged, the scorer-hash and re-score tests green, and the e2e smoke suite passing.
 
-- [ ] T029 [P] [US3] Add a scorer-integrity block to tests/unit/templates.test.ts: hash src/lib/scorer.ts text and the JSON of each scoring export with `fnv1a32` and compare with tests/unit/fixtures/scorer-hashes.json (from T014) (research R9 test 1)
-- [ ] T030 [P] [US3] Create tests/unit/scorer-sample.test.ts: re-score every title in tests/unit/fixtures/scorer-sample.json with `scoreTitle` and assert deep equality with the stored `ScoreBreakdown` (SC-008; research R9 test 2)
-- [ ] T031 [US3] Run `git diff main -- src/lib/scorer.ts tests/unit/scorer.test.ts src/app src/lib/csv.ts src/lib/view.ts src/lib/polish` and confirm it is empty; then run `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e` and fix any regression outside the title text (FR-012)
-- [ ] T032 [US3] Add a pattern-fit check to tests/unit/generator.test.ts for US3-3: for several topics, each generated idea's text carries its pattern's marker (same marker rules as T017) and its `pattern` label matches the template's pattern
+- [X] T029 [P] [US3] Add a scorer-integrity block to tests/unit/templates.test.ts: hash src/lib/scorer.ts text and the JSON of each scoring export with `fnv1a32` and compare with tests/unit/fixtures/scorer-hashes.json (from T014) (research R9 test 1)
+- [X] T030 [P] [US3] Create tests/unit/scorer-sample.test.ts: re-score every title in tests/unit/fixtures/scorer-sample.json with `scoreTitle` and assert deep equality with the stored `ScoreBreakdown` (SC-008; research R9 test 2)
+- [X] T031 [US3] Run `git diff main -- src/lib/scorer.ts tests/unit/scorer.test.ts src/app src/lib/csv.ts src/lib/view.ts src/lib/polish` and confirm it is empty; then run `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e` and fix any regression outside the title text (FR-012)
+- [X] T032 [US3] Add a pattern-fit check to tests/unit/generator.test.ts for US3-3: for several topics, each generated idea's text carries its pattern's marker (same marker rules as T017) and its `pattern` label matches the template's pattern
 
 **Checkpoint**: All three stories independently verified.
 
@@ -116,9 +116,9 @@ description: "Task list for 002-better-title-templates"
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T033 [P] Document `npm run bench`, `--check`, `--write-baseline --reason` and the merge-gate rule in README.md (one short section)
-- [ ] T034 [P] Add a generator performance assertion to tests/unit/generator.test.ts: generate + score for a typical and a long topic in < 50 ms (Principle VI, plan § Performance Goals)
-- [ ] T035 Run quickstart.md §§ 2–5 end to end and fix anything that diverges
+- [X] T033 [P] Document `npm run bench`, `--check`, `--write-baseline --reason` and the merge-gate rule in README.md (one short section)
+- [X] T034 [P] Add a generator performance assertion to tests/unit/generator.test.ts: generate + score for a typical and a long topic in < 50 ms (Principle VI, plan § Performance Goals)
+- [X] T035 Run quickstart.md §§ 2–5 end to end and fix anything that diverges
 - [ ] T036 Final change (FR-015a): run `npm run bench -- --check > specs/002-better-title-templates/bench-after.md` against the pre-feature baseline (must PASS), then `npm run bench -- --write-baseline --reason "002-better-title-templates: templates reworked"`; confirm bench/baseline.json has the new `current` and the old figures in `previous` with the reason (data-model.md `Baseline.current`, `Baseline.previous`)
 - [ ] T037 Prepare the change description (FR-020): paste bench-before.md and bench-after.md, the note on the 63.3 vs 64.8 baseline difference (R7), and the SC-010 read-through result
 
