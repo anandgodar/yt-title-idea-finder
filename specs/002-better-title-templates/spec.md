@@ -144,11 +144,11 @@ A returning creator uses the tool exactly as before: same inputs, same controls,
 
 ### Measurable Outcomes
 
-- **SC-001**: The benchmark average total score is at least 75/100 (baseline: see bench/baseline.json).
-- **SC-002**: Fewer than 20% of benchmark titles (fewer than 40 of 200) contain zero power words (baseline: see bench/baseline.json).
-- **SC-003**: Fewer than 5% of benchmark titles (fewer than 10 of 200) are 60 characters or longer (baseline: see bench/baseline.json).
+- **SC-001**: The benchmark average total score is at least 75/100 (baseline: 63.3).
+- **SC-002**: Fewer than 20% of benchmark titles (fewer than 40 of 200) contain zero power words (baseline: 129 of 200, 64.5%).
+- **SC-003**: Fewer than 5% of benchmark titles (fewer than 10 of 200) are 60 characters or longer (baseline: 40 of 200, 20.0%).
 - **SC-004**: Zero grammar problems across all titles generated for the tricky-topic list.
-- **SC-005**: Average curiosity and average power-word sub-scores are both higher than baseline (baseline: see bench/baseline.json), and no sub-score average falls below its baseline value.
+- **SC-005**: Average curiosity and average power-word sub-scores are both higher than baseline (baseline: curiosity 37.9, power words 22.3), and no sub-score average falls below its baseline value.
 - **SC-006**: 100% of generated sets — for the benchmark topics, the tricky topics, and a set of at least 50 varied topics — contain exactly 20 unique ideas with exactly 4 per pattern.
 - **SC-007**: Repeating the same input 100 times yields identical titles, order and scores 100% of the time.
 - **SC-008**: Scoring any title gives the same result before and after this feature, for 100% of titles in the existing test suite and the baseline benchmark titles.

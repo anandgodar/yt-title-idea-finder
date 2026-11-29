@@ -1,0 +1,23 @@
+[
+  { "topic": "air fryers", "kinds": ["plural", "vowel-sound"] },
+  { "topic": "houseplants", "kinds": ["plural", "consonant-sound"] },
+  { "topic": "sourdough starters", "kinds": ["plural", "consonant-sound"] },
+  { "topic": "electric guitar", "kinds": ["singular", "vowel-sound"] },
+  { "topic": "online course", "kinds": ["singular", "vowel-sound"] },
+  { "topic": "hour-long workout", "kinds": ["singular", "vowel-sound"] },
+  { "topic": "ukulele", "kinds": ["singular", "consonant-sound"] },
+  { "topic": "one-pot meals", "kinds": ["plural", "consonant-sound"] },
+  { "topic": "coffee", "kinds": ["uncountable", "consonant-sound"] },
+  { "topic": "home espresso", "kinds": ["uncountable", "consonant-sound"] },
+  { "topic": "personal finance", "kinds": ["uncountable", "consonant-sound"] },
+  { "topic": "budget meal prep for college students", "kinds": ["uncountable", "consonant-sound", "long"] },
+  { "topic": "beginner watercolor painting techniques", "kinds": ["plural", "consonant-sound", "long"] },
+  { "topic": "the keto diet", "kinds": ["singular", "consonant-sound", "leading-article"] },
+  { "topic": "learn piano", "kinds": ["uncountable", "consonant-sound", "leading-verb"] },
+  {
+    "topic": "home espresso for beginners",
+    "keyword": "espresso machine",
+    "kinds": ["uncountable", "consonant-sound", "keyword-insertion"],
+    "keywordKinds": ["singular", "vowel-sound"]
+  }
+]

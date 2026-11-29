@@ -13,6 +13,15 @@ export default tseslint.config(
       globals: { ...globals.browser, ...globals.node },
     },
   },
+  // The benchmark CLI (bench/) runs under Node.
+  {
+    files: ['bench/**/*.{ts,mjs}'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+  },
   // Principle II / research R2: the core is deterministic. No Math.random anywhere in src/lib.
   {
     files: ['src/lib/**/*.ts'],

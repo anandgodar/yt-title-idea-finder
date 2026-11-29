@@ -145,6 +145,14 @@ All Technical Context unknowns are resolved below. Nothing is left as NEEDS CLAR
   60+ characters **40/200**. As the spec's first Assumption allows, the committed measurement is the
   reference, and the difference from 64.8 must be noted in the change description. The baseline
   is captured by the first implementation task, before any template change.
+- **Measured (T013, committed `bench/baseline.json`, generator `fnv1a32-c0f3f58e`)**: the
+  committed capture reproduces the prototype exactly: total **63.305** (63.3), curiosity 37.9,
+  clarity 93.8, length 91.44, power words 22.3, keyword match 71.075, zero-power-word
+  **129/200 (64.5%)**, 60+ characters **40/200 (20.0%)**, and 34 grammar problems on the 320
+  tricky-topic titles. Against the spec's quoted figures this is 1.5 points lower on the total
+  (63.3 vs 64.8), curiosity +1.9 (37.9 vs 36), power words −5.5 (22.3 vs 27.8), 15 more
+  zero-power-word titles (129 vs 114) and 6 fewer 60+ titles (40 vs 46). The committed
+  measurement is the reference (spec Assumption 1); this note goes in the change description.
 - **Alternatives considered**: trying to reverse-engineer the original set (unknowable; tuning
   topics to match a number would itself target the benchmark).
 

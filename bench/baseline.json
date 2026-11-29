@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "current": {
+    "generator": "fnv1a32-c0f3f58e",
+    "topics": 10,
+    "titles": 200,
+    "metrics": {
+      "avgTotal": 63.305,
+      "avgCuriosity": 37.9,
+      "avgClarity": 93.8,
+      "avgLength": 91.44,
+      "avgPowerWords": 22.3,
+      "avgKeywordMatch": 71.075,
+      "zeroPowerCount": 129,
+      "zeroPowerPct": 64.5,
+      "over60Count": 40,
+      "over60Pct": 20,
+      "grammarProblems": 34
+    }
+  },
+  "previous": null
+}
