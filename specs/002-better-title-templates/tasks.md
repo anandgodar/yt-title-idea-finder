@@ -119,8 +119,8 @@ description: "Task list for 002-better-title-templates"
 - [X] T033 [P] Document `npm run bench`, `--check`, `--write-baseline --reason` and the merge-gate rule in README.md (one short section)
 - [X] T034 [P] Add a generator performance assertion to tests/unit/generator.test.ts: generate + score for a typical and a long topic in < 50 ms (Principle VI, plan § Performance Goals)
 - [X] T035 Run quickstart.md §§ 2–5 end to end and fix anything that diverges
-- [ ] T036 Final change (FR-015a): run `npm run bench -- --check > specs/002-better-title-templates/bench-after.md` against the pre-feature baseline (must PASS), then `npm run bench -- --write-baseline --reason "002-better-title-templates: templates reworked"`; confirm bench/baseline.json has the new `current` and the old figures in `previous` with the reason (data-model.md `Baseline.current`, `Baseline.previous`)
-- [ ] T037 Prepare the change description (FR-020): paste bench-before.md and bench-after.md, the note on the 63.3 vs 64.8 baseline difference (R7), and the SC-010 read-through result
+- [X] T036 Final change (FR-015a): run `npm run bench -- --check > specs/002-better-title-templates/bench-after.md` against the pre-feature baseline (must PASS), then `npm run bench -- --write-baseline --reason "002-better-title-templates: templates reworked"`; confirm bench/baseline.json has the new `current` and the old figures in `previous` with the reason (data-model.md `Baseline.current`, `Baseline.previous`)
+- [X] T037 Prepare the change description (FR-020): paste bench-before.md and bench-after.md, the note on the 63.3 vs 64.8 baseline difference (R7), and the SC-010 read-through result
 
 ---
 
