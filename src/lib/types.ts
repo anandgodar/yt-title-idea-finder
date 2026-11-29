@@ -28,7 +28,18 @@ export type TopicTrait =
   /** Opens with the user's own possessive or demonstrative ("my first marathon", "these shoes"). */
   | 'determined'
   /** Not a noun phrase: a question clause ("why sourdough fails"), a bare "how to", or function words only. */
-  | 'clause';
+  | 'clause'
+  /**
+   * A single word, singular by form, whose countability is unknown: often a name or a mass noun
+   * ("python", "excel", "golf"). It takes no added article ("Is Python…", never "Is a Python…").
+   */
+  | 'unknownCount'
+  /** Opens with a superlative or ranking word ("best camera for vlogging", "top budget phones"). */
+  | 'superlative'
+  /** Heads on people or animals ("kids", "dogs"): no buying or "Master …" framing. */
+  | 'animate'
+  /** Heads on something that cannot be bought ("news", "history", "advice"): no price comparison. */
+  | 'intangible';
 
 /** Output of `analyzePhrase()` in grammar.ts. */
 export interface PhraseInfo {

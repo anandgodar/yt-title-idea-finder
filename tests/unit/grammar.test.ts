@@ -43,7 +43,7 @@ const CASES: Array<[string, Expect]> = [
   ['university applications', { core: 'university applications', leadingArticle: null, head: 'applications', number: 'plural', vowelSound: false, traits: ['plural'] }],
   ['electronics', { core: 'electronics', leadingArticle: null, head: 'electronics', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
   ['glass', { core: 'glass', leadingArticle: null, head: 'glass', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
-  ['raising children', { core: 'raising children', leadingArticle: null, head: 'children', number: 'plural', vowelSound: false, traits: ['plural'] }],
+  ['raising children', { core: 'raising children', leadingArticle: null, head: 'children', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
   ['learning spanish fast', { core: 'learning spanish fast', leadingArticle: null, head: 'spanish', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
   ['8-bit music', { core: '8-bit music', leadingArticle: null, head: 'music', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
   // Mass nouns (T041): music genres are activities ("better at jazz"); materials and stuff are mass.
@@ -54,7 +54,7 @@ const CASES: Array<[string, Expect]> = [
   ['wood', { core: 'wood', leadingArticle: null, head: 'wood', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['polymer clay', { core: 'polymer clay', leadingArticle: null, head: 'clay', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['leather', { core: 'leather', leadingArticle: null, head: 'leather', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
-  ['news', { core: 'news', leadingArticle: null, head: 'news', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
+  ['news', { core: 'news', leadingArticle: null, head: 'news', number: 'uncountable', vowelSound: false, traits: ['intangible', 'mass', 'uncountable'] }],
   ['fishing', { core: 'fishing', leadingArticle: null, head: 'fishing', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
   // Leading possessive or demonstrative (T039): kept in the core, no article added.
   ['my first marathon', { core: 'my first marathon', leadingArticle: null, head: 'marathon', number: 'singular', vowelSound: false, traits: ['determined', 'singular'] }],
@@ -72,6 +72,28 @@ const CASES: Array<[string, Expect]> = [
     'restoring vintage mechanical wristwatches',
     { core: 'restoring vintage mechanical wristwatches', leadingArticle: null, head: 'wristwatches', number: 'plural', vowelSound: false, traits: ['long', 'plural'] },
   ],
+  // Names and fields of study (T045): a lone word of unknown countability takes no article.
+  ['minecraft', { core: 'minecraft', leadingArticle: null, head: 'minecraft', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
+  ['excel', { core: 'excel', leadingArticle: null, head: 'excel', number: 'singular', vowelSound: true, traits: ['singular', 'unknownCount'] }],
+  ['python', { core: 'python', leadingArticle: null, head: 'python', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
+  ['drone', { core: 'drone', leadingArticle: null, head: 'drone', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['data science', { core: 'data science', leadingArticle: null, head: 'science', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
+  ['computer science', { core: 'computer science', leadingArticle: null, head: 'science', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
+  ['biology', { core: 'biology', leadingArticle: null, head: 'biology', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['chemistry', { core: 'chemistry', leadingArticle: null, head: 'chemistry', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  // Verb phrases beyond the fixed list (T046): a plain word before an article or determiner.
+  ['paint a room', { core: 'painting a room', leadingArticle: null, head: 'room', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['cook rice', { core: 'cooking rice', leadingArticle: null, head: 'rice', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['train your dog', { core: 'training your dog', leadingArticle: null, head: 'dog', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['half a marathon', { core: 'half a marathon', leadingArticle: null, head: 'marathon', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  // Leading superlatives (T047): a ranked pick.
+  ['best camera for vlogging', { core: 'best camera for vlogging', leadingArticle: null, head: 'camera', number: 'singular', vowelSound: false, traits: ['postModified', 'singular', 'superlative'] }],
+  ['top budget phones', { core: 'top budget phones', leadingArticle: null, head: 'phones', number: 'plural', vowelSound: false, traits: ['plural', 'superlative'] }],
+  ['easiest houseplants', { core: 'easiest houseplants', leadingArticle: null, head: 'houseplants', number: 'plural', vowelSound: true, traits: ['plural', 'superlative'] }],
+  // People, animals and things that cannot be bought (T049).
+  ['kids', { core: 'kids', leadingArticle: null, head: 'kids', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
+  ['dogs', { core: 'dogs', leadingArticle: null, head: 'dogs', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
+  ['history', { core: 'history', leadingArticle: null, head: 'history', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
 ];
 
 describe('analyzePhrase', () => {
@@ -116,6 +138,14 @@ describe('gerund', () => {
     ['get', 'getting'],
     ['start', 'starting'],
     ['negotiate', 'negotiating'],
+    ['cook', 'cooking'],
+    ['paint', 'painting'],
+    ['plan', 'planning'],
+    ['mop', 'mopping'],
+    ['fix', 'fixing'],
+    ['sew', 'sewing'],
+    ['open', 'opening'],
+    ['train', 'training'],
   ])('%s → %s', (v, g) => expect(gerund(v)).toBe(g));
 });
 
@@ -162,6 +192,12 @@ describe('indefiniteArticle / renderPhrase / agree', () => {
     ['why sourdough fails', 'why sourdough fails', 'why sourdough fails', 'why sourdough fails'],
     ['jazz', 'jazz', 'jazz', 'jazz'],
     ['glass', 'glass', 'glass', 'glass'],
+    ['python', 'python', 'python', 'python'],
+    ['excel', 'excel', 'excel', 'excel'],
+    ['data science', 'data science', 'data science', 'data science'],
+    ['best camera for vlogging', 'best camera for vlogging', 'the best camera for vlogging', 'the best camera for vlogging'],
+    ['top budget phones', 'top budget phones', 'the top budget phones', 'the top budget phones'],
+    ['paint a room', 'painting a room', 'painting a room', 'painting a room'],
   ])('%j renders bare/a/the as %j / %j / %j', (s, b, a, the) => {
     expect(renderPhrase(p(s), 'bare')).toBe(b);
     expect(renderPhrase(p(s), 'a')).toBe(a);

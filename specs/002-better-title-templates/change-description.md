@@ -170,6 +170,81 @@ The baseline was then reset (FR-015a) with
 `bench/baseline.json` now holds these figures in `current` (total 78.535) and the pre-Phase-7 figures in
 `previous`, with the reason. `--check` against the new baseline passes.
 
+## Phase 8: convergence (T045–T051)
+
+Three critical and three partial gaps found by `/speckit-converge`, fixed in generation only. The scorer
+and the scoring rules are unchanged. Four new topic traits (`src/lib/types.ts`), all chosen on
+linguistic grounds (`GRAMMAR` lexicon in `src/lib/config.ts`):
+
+- **Names and fields of study (T045)**: `unknownCount` marks a lone, singular-looking word that is not a
+  known countable noun ("python", "excel", "minecraft"). It is rendered bare, and every template that adds
+  an article or "Which …" avoids it: no "Is a Python…" or "Master the Excel…". Fields of study are
+  uncountable activities: `science`, `design`, `medicine` and the like, plus the endings `-ology`/`-istry`
+  next to `-ics`. A short `countableNouns` list keeps "a Ukulele" and "an Espresso Machine".
+- **Verb phrases (T046)**: a plain word directly before an article or determiner opens a verb phrase
+  ("paint a room" → "Painting a Room", "train your dog" → "Training Your Dog"). Words like "half"/"all"
+  are excluded. `leadingVerbs` gained everyday verbs that are not also common noun modifiers ("cook rice"
+  → "Cooking Rice"). The gerund rule now doubles any one-syllable CVC verb (plan → planning).
+- **Superlatives (T047)**: `superlative` marks a phrase that opens with "best", "top", "cheapest", a long
+  "-iest" word and the like. It takes "the" where an article is needed, never "a/an" ("Is the Best Camera
+  for Vlogging a Secret Weapon?"). Modifier, adjective, possessive, "Master {the:topic}" and "Old vs New"
+  templates avoid it.
+- **Buying and mastery framing (T049)**: `animate` (people and animals: kids, children, dogs…) and
+  `intangible` (news, history, advice…). Price comparisons ("Cheap vs Expensive", "Budget or Premium",
+  "Best Value", "Cheap vs Pricey") avoid both. "Master {the:topic}", "Master Your" and "Old vs New" avoid
+  `animate`.
+- **Coverage**: with these traits every pattern keeps at least 4 compatible templates (T017). Some
+  pools go lower: every topic question adds an article, and only two topic versus templates are not price
+  comparisons. Pools fall back to each other, as they do for clause subjects.
+- **Regression tests (T048)**: the Phase 8 topics were added to the varied SC-006 list. The generic
+  grammar test now also rejects `a/an` before best/top/minecraft/excel/python, `the` before those names,
+  `a/an … science` and "Master the <verb>". "the best" alone is allowed because it is fixed template text
+  ("How Do the Best Improve So Fast?").
+- **Known limits**: "Master Scissors Without Stress" still appears, because tools are not in the
+  `animate`/`intangible` lexicon. A few `{It|Them}` mastery templates still apply to people ("Kids: 10
+  Essential Steps to Master Them"). Removing them would leave fewer than 4 topic templates in the
+  outcome-constraint pool without new template text.
+
+### Benchmark after Phase 8 (`npm run bench -- --check` against the post-Phase-7 baseline)
+
+The 10 benchmark topics are not affected by the new traits. The generator hash changed, and every
+figure is the same:
+
+#### Title quality benchmark
+
+Topics: 10 · Titles: 200 · Generator: fnv1a32-58655420
+
+| Metric | Baseline | Current | Δ | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| Average total | 78.5 | 78.5 | 0.0 | ≥ 75.0 | met |
+| Average curiosity | 44.5 | 44.5 | 0.0 | — | — |
+| Average clarity | 94.0 | 94.0 | 0.0 | — | — |
+| Average length | 100.0 | 100.0 | 0.0 | — | — |
+| Average power words | 82.8 | 82.8 | 0.0 | — | — |
+| Average keyword match | 71.4 | 71.4 | 0.0 | — | — |
+| Zero-power-word titles | 0 (0.0%) | 0 (0.0%) | 0 (0.0) | < 20% | met |
+| Titles of 60+ characters | 0 (0.0%) | 0 (0.0%) | 0 (0.0) | < 5% | met |
+
+#### Grammar (tricky topics)
+
+Topics: 16 · Titles: 320 · Problems: 0 · SC-004: met
+
+none
+
+#### Merge check
+
+PASS: every average is at or above baseline and there are no grammar problems.
+
+### Final baseline reset (T050, T051)
+
+`npm run bench -- --write-baseline --reason "002-better-title-templates: final reset after Phase 8"` put
+the post-Phase-8 figures in `current`. Each earlier reset had moved the old `current` into `previous`,
+so after Phase 7 `previous` held the first post-feature run (78.33) instead of the pre-feature
+measurement. That broke the US2 independent test (previous figures must match the generator as it was
+before this feature). `previous` was therefore restored to the pre-feature entry from the capture commit
+(`13a22b5`: generator `fnv1a32-c0f3f58e`, total 63.305, 34 grammar problems; see bench-before.md), with
+a reason covering the whole feature. `--check` against the new baseline passes.
+
 ## Note on the 63.3 baseline vs the 64.8 in the feature request (research R7)
 
 The 10 topics behind the request's figures (64.8 total, curiosity 36, power words 27.8, 114/200
@@ -187,7 +262,7 @@ mismatches (e.g. "master" applied to running shoes), not grammar problems. Detai
 
 ## Validation
 
-- `npm test`: 13 files, 942 tests pass after Phase 7 (777 before it): grammar, checker, template
+- `npm test`: 13 files, 1057 tests pass after Phase 8 (942 after Phase 7, 777 before it): grammar, checker, template
   invariants incl. short-form and refined-trait coverage, bench, generator incl. hand-approved titles,
   SC-006/SC-007, pattern fit, scorer integrity
 - `npm run lint`, `npm run typecheck`, `npm run build`: clean

@@ -271,6 +271,60 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     expect(machine.some((t) => /^How to Master Your Espresso Machine Fast /.test(t))).toBe(true);
   });
 
+  // T045 / FR-001 / FR-002: names and fields of study take no added article.
+  it('names and fields: "minecraft", "excel", "python", "data science" take no a/an/the', () => {
+    for (const topic of ['minecraft', 'excel', 'python', 'data science', 'computer science', 'biology']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(new RegExp(`\\b(a|an|the|which) ${topic}\\b`, 'i'));
+        }
+      }
+    }
+    expect(titles('computer science')).toContain('Honest Review: Is Computer Science Really Worth It?');
+    expect(titles('data science')).toContain('Is Data Science a Secret Weapon?');
+    // A known countable noun keeps its article.
+    expect(titles('ukulele')).toContain('Honest Review: Is a Ukulele Really Worth It?');
+  });
+
+  // T046 / FR-001 / FR-007: a verb before its object is a verb phrase, rendered as the gerund.
+  it('verb phrases: "paint a room" and "cook rice" render as "Painting a Room" / "Cooking Rice"', () => {
+    for (const [topic, core] of [['paint a room', 'Painting a Room'], ['cook rice', 'Cooking Rice'], ['train your dog', 'Training Your Dog']] as const) {
+      const all = [...titles(topic), ...titles(topic, 'quick tips')];
+      expect(all.some((t) => t.includes(core)), topic).toBe(true);
+      for (const t of all) {
+        expect(t).not.toMatch(new RegExp(`\\b${topic}\\b`, 'i'));
+        expect(t).not.toMatch(/\b(master|the|cheap vs expensive|old vs new) (paint|cook|train)\b/i);
+      }
+    }
+  });
+
+  // T047 / FR-001 / Edge Cases: a leading superlative takes "the", never "a/an", and no modifier slot.
+  it('superlatives: "best camera for vlogging" and "top budget phones" never take a/an or a modifier', () => {
+    expect(titles('best camera for vlogging')).toContain('Is the Best Camera for Vlogging a Secret Weapon?');
+    for (const topic of ['best camera for vlogging', 'top budget phones', 'best budget laptops for programming students 2026']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(new RegExp(`\\b(a|an) ${topic}`, 'i'));
+          expect(t).not.toMatch(new RegExp(`\\b(master|old vs new|cheap vs expensive|budget vs premium|which|\\d+( simple| quick)?) (the |your )?${topic}`, 'i'));
+          expect(t).not.toMatch(new RegExp(`${topic} (mistakes|secrets|tips|success|choice)\\b`, 'i'));
+        }
+      }
+    }
+  });
+
+  // T049 / FR-005 / FR-006 / SC-010: no buying or "Master X" framing for people, animals or news.
+  it('people, animals and intangibles: no price comparison and no "Master Kids"', () => {
+    for (const topic of ['kids', 'children', 'dogs', 'news', 'history', 'raising children']) {
+      // Without a keyword every template's subject is the topic.
+      for (const kw of [undefined]) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(/cheap vs|vs expensive|budget (vs|or) premium|best value|cheap or premium|cheap vs pricey/i);
+          if (!['news', 'history'].includes(topic)) expect(t).not.toMatch(new RegExp(`master (the |your )?${topic}`, 'i'));
+        }
+      }
+    }
+  });
+
   it('the rule checker finds zero problems on all 16 tricky entries (SC-004)', () => {
     expect(TRICKY).toHaveLength(16);
     for (const entry of TRICKY) {
@@ -300,6 +354,9 @@ const VARIED = [
   'cake', 'cake cake', 'x', '3d printing', 'the', 'how to',
   // a topic that is itself 60+ characters
   'restoring vintage mechanical wristwatches at home with basic hand tools',
+  // names, fields, verb phrases, superlatives, people and intangibles (T045–T049)
+  'minecraft', 'excel', 'python', 'data science', 'computer science', 'paint a room', 'cook rice',
+  'best camera for vlogging', 'top budget phones', 'kids', 'news',
 ];
 
 describe('SC-006 / SC-007', () => {
@@ -320,11 +377,17 @@ describe('SC-006 / SC-007', () => {
 
   // T042 / FR-001 / FR-007 / FR-019: generic article and determiner errors, on every varied topic.
   it.each(VARIED.flatMap((t) => [[t, undefined], [t, 'quick tips']] as Array<[string, string | undefined]>))(
-    'topic %j keyword %j: no doubled determiner or article before a question word',
+    'topic %j keyword %j: no doubled determiner, article before a question word, name or superlative',
     (topic, keyword) => {
       for (const t of titles(topic, keyword)) {
         expect(t).not.toMatch(/\b(a|an|the|your) (my|your|our|their|this|these|the|a|an|how|why|what)\b/i);
         expect(t).not.toMatch(/\b(a|an) a\b/i);
+        // T048: the error shapes found in Phase 8.
+        // "the best" alone is fixed template text ("How Do the Best Improve"), so only a/an there.
+        expect(t).not.toMatch(/\b(a|an) (best|top|minecraft|excel|python)\b/i);
+        expect(t).not.toMatch(/\bthe (minecraft|excel|python)\b/i);
+        expect(t).not.toMatch(/\b(a|an) \w+ science\b/i);
+        expect(t).not.toMatch(/\bmaster the (paint|cook|train|clean|plant|fold|install|repair|style)\b/i);
       }
     },
   );

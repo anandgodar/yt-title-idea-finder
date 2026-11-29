@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "current": {
-    "generator": "fnv1a32-bf6b5bd3",
+    "generator": "fnv1a32-58655420",
     "topics": 10,
     "titles": 200,
     "metrics": {
@@ -19,22 +19,22 @@
     }
   },
   "previous": {
-    "generator": "fnv1a32-b50b2bc2",
+    "generator": "fnv1a32-c0f3f58e",
     "topics": 10,
     "titles": 200,
     "metrics": {
-      "avgTotal": 78.33,
-      "avgCuriosity": 44.2,
-      "avgClarity": 94,
-      "avgLength": 99.66,
-      "avgPowerWords": 82.4,
-      "avgKeywordMatch": 71.375,
-      "zeroPowerCount": 0,
-      "zeroPowerPct": 0,
-      "over60Count": 0,
-      "over60Pct": 0,
-      "grammarProblems": 0
+      "avgTotal": 63.305,
+      "avgCuriosity": 37.9,
+      "avgClarity": 93.8,
+      "avgLength": 91.44,
+      "avgPowerWords": 22.3,
+      "avgKeywordMatch": 71.075,
+      "zeroPowerCount": 129,
+      "zeroPowerPct": 64.5,
+      "over60Count": 40,
+      "over60Pct": 20,
+      "grammarProblems": 34
     },
-    "reason": "002-better-title-templates Phase 7: grammar convergence (T038-T043)"
+    "reason": "002-better-title-templates (whole feature, Phases 1-8): template rework, grammar-aware generation and grammar convergence; previous = pre-feature generator measurement (bench-before.md)"
   }
 }

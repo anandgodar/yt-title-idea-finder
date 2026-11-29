@@ -148,6 +148,42 @@ describe('refined trait coverage (T039–T043)', () => {
   });
 });
 
+// T045–T049: the Phase 8 traits, in the combinations analyzePhrase can produce. unknownCount is
+// only ever a lone singular word; superlative and animate are noun phrases of any number;
+// intangible heads are uncountable (news, history) or plural.
+const PHASE8: TopicTrait[][] = [
+  ['singular', 'unknownCount'],
+  ...(['singular', 'plural', 'uncountable'] as const).flatMap((n) =>
+    subsets(['postModified', 'long'] as const).flatMap((s) => [
+      [n, 'superlative', ...s] as TopicTrait[],
+      [n, 'animate', ...s] as TopicTrait[],
+    ]),
+  ),
+  ...subsets(['postModified', 'long', 'mass'] as const).map((s) => ['uncountable', 'intangible', ...s] as TopicTrait[]),
+  ['plural', 'intangible'],
+];
+
+describe('Phase 8 trait coverage (T045–T049)', () => {
+  // Like clause subjects, these traits empty part of a pool (every topic question adds an article;
+  // only two topic versus templates are not price comparisons). Pools fall back to each other, so
+  // the generator needs ≥ 4 per pattern across both pools (T017).
+  it.each(PHASE8.map((s) => [s.join('+'), s]))('%s keeps ≥ 4 templates per pattern', (_name, traits) => {
+    for (const p of PATTERNS) {
+      expect(usableFor(TEMPLATES[p.id] as readonly Template[], traits).length, p.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('every template that adds an article avoids unknownCount; price comparisons avoid animate and intangible', () => {
+    for (const { t } of ALL) {
+      if (/\{(a|the):/.test(t.text)) expect(t.avoid ?? [], t.id).toContain('unknownCount');
+      if (/cheap|premium|best value|pricey/i.test(t.text)) {
+        expect(t.avoid ?? [], t.id).toContain('animate');
+        expect(t.avoid ?? [], t.id).toContain('intangible');
+      }
+    }
+  });
+});
+
 /**
  * The shortest rendering of a template for a subject of `chars` characters: articles as the subject
  * slot form needs them, the agreement form for the number, and the shortest slot words.
