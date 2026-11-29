@@ -146,7 +146,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     const plain = titles('espresso machine');
     expect(plain).toContain('Why Is the Espresso Machine So Hard to Master?');
     expect(titles('espresso machine', 'latte art')).toContain('How Do the Pros Master the Espresso Machine So Fast?');
-    expect(titles('espresso machine', 'milk frothing')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
+    expect(titles('espresso machine', 'grinders')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
     expect(titles('espresso machine', 'milk frothing')).toContain('Is an Espresso Machine a Secret Weapon?');
     for (const [topic, kw] of [['espresso machine'], ['espresso machine', 'latte art'], ['espresso machine', 'milk frothing'], ['espresso machine', 'budget'], ['home espresso for beginners', 'espresso machine']]) {
       for (const t of titles(topic!, kw)) {
@@ -158,7 +158,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
 
   it('plural: "sourdough starters" agrees with its verbs and never takes a/an', () => {
     expect(titles('sourdough starters', 'hydration')).toContain('Why Your Sourdough Starters Fail (and the Easy Fix)');
-    expect(titles('sourdough starters', 'feeding')).toContain('Why Are Sourdough Starters So Hard to Master?');
+    expect(titles('sourdough starters', 'jars')).toContain('Why Are Sourdough Starters So Hard to Master?');
     for (const kw of [undefined, 'hydration', 'feeding', 'budget', 'beginners']) {
       for (const t of titles('sourdough starters', kw)) {
         expect(t).not.toMatch(/sourdough starters (fails|is|has|does)\b/i);
@@ -221,9 +221,9 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
         }
       }
     }
-    expect(titles('my first marathon', 'training')).toContain('How Do the Pros Master My First Marathon So Fast?');
+    expect(titles('my first marathon', 'gear')).toContain('How Do the Pros Master My First Marathon So Fast?');
     expect(titles('my first marathon')).toContain('What Really Makes My First Marathon Easy to Master?');
-    expect(titles('my first marathon', 'training')).toContain('Honest Review: Is My First Marathon Really Worth It?');
+    expect(titles('my first marathon', 'gear')).toContain('Honest Review: Is My First Marathon Really Worth It?');
   });
 
   // T040 / FR-001 / FR-002: "how to X" becomes the activity "X-ing"; other questions stay subject-first.
@@ -253,7 +253,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
         }
       }
     }
-    expect(titles('jazz')).toContain('What Really Makes Jazz Easy to Master?');
+    expect(titles('jazz', 'chords')).toContain('What Really Makes Jazz Easy to Master?');
     expect(titles('jazz', 'scales')).toContain('Why Is Jazz So Hard to Master?');
   });
 
@@ -325,6 +325,37 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     }
   });
 
+  // T055 / FR-001 / FR-007: an activity or field is done, not bought, so no price comparison.
+  it('activities and fields: no price comparison ("Cheap vs Expensive Video Editing")', () => {
+    for (const topic of ['video editing', 'chess', 'budget travel', 'vegetable gardening', 'jazz', 'data science']) {
+      for (const t of titles(topic)) {
+        expect(t).not.toMatch(/cheap vs|vs expensive|budget (vs|or) premium|best value|cheap or premium|cheap vs pricey/i);
+      }
+    }
+    // Things that can be bought keep them.
+    const bought = ['espresso machine', 'running shoes', 'coffee', 'drone'].flatMap((t) => titles(t));
+    expect(bought.some((t) => /cheap vs|best value|budget or premium|cheap or premium|cheap vs pricey/i.test(t))).toBe(true);
+  });
+
+  // T056 / FR-001 / FR-002 / Edge Cases: a typed "the" on a name stays; "the keto diet" keeps the usual rules.
+  it('names with their own "the": "The Beatles: …", no possessive, price comparison or "Master the Beatles"', () => {
+    for (const kw of [undefined, 'quick tips']) {
+      const set = titles('the beatles', kw);
+      for (const t of set) {
+        expect(t).not.toMatch(/\byour beatles\b|^beatles\b|\b(a|an|the) the beatles\b/i);
+        if (!/beatles/i.test(t)) continue; // a "quick tips" keyword template
+        expect(t).toMatch(/\bthe beatles\b/i);
+        expect(t).not.toMatch(/cheap vs|vs expensive|old vs new|cheap or premium|cheap vs pricey/i);
+        expect(t).not.toMatch(/master the beatles/i);
+        expect(t).not.toMatch(/\d+ (simple |quick )?the beatles\b|\bwhich the beatles\b/i);
+      }
+      expect(set.some((t) => /^The Beatles: /.test(t))).toBe(true);
+    }
+    const keto = titles('the keto diet');
+    expect(keto.some((t) => /\b(a|the) keto diet\b/i.test(t))).toBe(true);
+    expect(keto.some((t) => /^Keto Diet: /.test(t))).toBe(true);
+  });
+
   // T052 / FR-001 / FR-002: a multi-word name takes no article, possessive or "Which".
   it('multi-word names: "new york" and "taylor swift" render bare; common compounds keep a/an', () => {
     for (const topic of ['new york', 'taylor swift']) {
@@ -337,7 +368,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     }
     expect(titles('new york')).toContain('New York: How Long to Really Master It?');
     expect(titles('taylor swift')).toContain('Taylor Swift: Beginner vs Pro, Honest Results');
-    expect(titles('espresso machine', 'milk frothing')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
+    expect(titles('espresso machine', 'grinders')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
     expect(titles('wedding speech', 'quick tips')).toContain('Honest Review: Is a Wedding Speech Really Worth It?');
     expect(titles('wedding speech')).toContain('How Do the Pros Master the Wedding Speech So Fast?');
     expect(titles('ukulele')).toContain('Honest Review: Is a Ukulele Really Worth It?');
@@ -399,6 +430,8 @@ const VARIED = [
   'best camera for vlogging', 'top budget phones', 'kids', 'news',
   // multi-word names and common compound nouns (T052)
   'new york', 'taylor swift', 'wedding speech', 'dogs',
+  // activities and fields (T055) and names with their own "the" (T056)
+  'video editing', 'budget travel', 'the beatles', 'the big apple',
 ];
 
 describe('SC-006 / SC-007', () => {
@@ -433,6 +466,10 @@ describe('SC-006 / SC-007', () => {
         // T052: multi-word names take no article, possessive or "Which".
         expect(t).not.toMatch(/\b(a|an|the|your) (new york|taylor swift)\b/i);
         expect(t).not.toMatch(/\bwhich taylor swift\b/i);
+        // T056: a name keeps its own "the": no possessive and never a bare "Beatles" opening.
+        expect(t).not.toMatch(/\byour beatles\b/i);
+        expect(t).not.toMatch(/^beatles\b/i);
+        expect(t).not.toMatch(/\b(your|a|an) big apple\b|^big apple\b/i);
       }
     },
   );

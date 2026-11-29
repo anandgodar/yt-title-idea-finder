@@ -83,6 +83,19 @@ function canBeVerb(word: string): boolean {
   );
 }
 
+/**
+ * A head found in the lexicon as an ordinary noun: uncountable by rule or list, animate, or a
+ * countable noun in either number ("diet", "starters" → "starter", "boxes" → "box").
+ */
+function isCommonNoun(head: string, number: PhraseInfo['number']): boolean {
+  const h = bare(head);
+  if (number === 'uncountable' || ANIMATE.has(h) || IRREGULAR_PLURALS.has(h) || INTANGIBLE.has(h)) return true;
+  if (COUNTABLE.has(h)) return true;
+  if (number !== 'plural') return false;
+  const singulars = [h.slice(0, -1), h.endsWith('es') ? h.slice(0, -2) : '', h.endsWith('ies') ? h.slice(0, -3) + 'y' : ''];
+  return singulars.some((w) => w !== '' && COUNTABLE.has(w));
+}
+
 /** "best", "top", or a long -iest form ("easiest"); "priest" is too short to count. */
 function isSuperlative(word: string): boolean {
   return SUPERLATIVES.has(word) || (word.length >= 7 && word.endsWith('iest'));
@@ -140,7 +153,7 @@ export function analyzePhrase(phrase: string): PhraseInfo {
   if (clause) traits.add('clause');
   if (determined) traits.add('determined');
   const nounPhrase = !verbPhrase && !clause;
-  if (nounPhrase && isMass(head, number)) traits.add('mass');
+  if (nounPhrase && number === 'uncountable') traits.add(isMass(head, number) ? 'mass' : 'activity');
   if (superlative) traits.add('superlative');
   if (nounPhrase && ANIMATE.has(bare(head))) traits.add('animate');
   if (nounPhrase && INTANGIBLE.has(bare(head))) traits.add('intangible');
@@ -153,6 +166,11 @@ export function analyzePhrase(phrase: string): PhraseInfo {
     letters >= 2 && !COUNTABLE.has(bare(head))
   ) {
     traits.add('unknownCount');
+  }
+  // A typed "the" before a head that is no known common noun is part of a name ("the beatles",
+  // "the big apple"); "the keto diet" or "the kids" keep the ordinary article rules.
+  if (nounPhrase && !determined && !superlative && leadingArticle === 'the' && letters >= 2 && !isCommonNoun(head, number)) {
+    traits.add('fixedName');
   }
   if (prepAt !== -1 && !clause) traits.add('postModified');
   if (coreWords.length >= GRAMMAR.longWords || core.length >= GRAMMAR.longChars) traits.add('long');
@@ -175,6 +193,7 @@ export function indefiniteArticle(info: PhraseInfo): 'a' | 'an' {
 
 /**
  * Renders the phrase for a slot form (contracts/template-syntax.md § Slot forms).
+ * - every form: "the" + core for a fixed name ("the beatles"), whose article belongs to the name.
  * - `bare`: the core. A subject with its own determiner ("my …"), a clause or a head of unknown
  *   countability ("python", "new york") always renders bare.
  * - `a`: a/an + core for singular countable; "the" for a typed "the" or a superlative ("the best
@@ -183,6 +202,7 @@ export function indefiniteArticle(info: PhraseInfo): 'a' | 'an' {
  */
 export function renderPhrase(info: PhraseInfo, form: 'bare' | 'a' | 'the'): string {
   const t = info.traits;
+  if (t.includes('fixedName')) return `the ${info.core}`;
   if (form === 'bare' || t.includes('determined') || t.includes('clause') || t.includes('unknownCount')) return info.core;
   if (info.leadingArticle === 'the' || t.includes('superlative')) return `the ${info.core}`;
   if (info.number !== 'singular') return info.core;

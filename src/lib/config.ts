@@ -50,10 +50,13 @@ export const PATTERNS = [
  * - anything but subject-first "{subject}: …" templates: clause (a question or "how to" is no noun)
  * - any added article ({a:…}/{the:…}), possessive or "Which {keyword}": unknownCount (a name such
  *   as "python" or "new york" takes none)
+ * - modifiers, adjectives, possessives, price comparisons, "Which" and "Master {the:topic}": fixedName
+ *   (a name with its own "the", such as "the beatles", always renders as "the beatles")
  * - modifiers, adjectives, possessives and "Master {the:topic}": superlative ("the best camera" is
  *   a pick, not a thing to master, and "5 Best Camera Mistakes" breaks the phrase)
- * - price comparisons ("Cheap vs Expensive", "Budget or Premium", "Best Value"): animate (people or
- *   animals) and intangible ("news", "history"); any "Master …" framing: animate and intangible;
+ * - price comparisons ("Cheap vs Expensive", "Budget or Premium", "Cheap or Premium"): animate (people
+ *   or animals), intangible ("news", "history") and activity ("chess", "video editing": done, not
+ *   bought); any "Master …" framing: animate and intangible;
  *   "Worth It", "Beginner vs Pro" and "Old vs New": animate; "Why Your … Fail": animate and intangible
  * Every pattern has at least 4 templates with ~22 characters of fixed text or less, so a subject of
  * up to ~37 characters still gives titles under 60 (Constitution VII, FR-003).
@@ -62,20 +65,20 @@ export const PATTERNS = [
 const CLAUSE = ['clause'] as const satisfies readonly TopicTrait[];
 /** Templates that add an article to the subject: not for a word of unknown countability. */
 const ARTICLE = ['clause', 'unknownCount'] as const satisfies readonly TopicTrait[];
-const MODIFIER = ['plural', 'verbPhrase', 'postModified', 'determined', 'clause', 'superlative'] as const satisfies readonly TopicTrait[];
+const MODIFIER = ['plural', 'verbPhrase', 'postModified', 'determined', 'clause', 'superlative', 'fixedName'] as const satisfies readonly TopicTrait[];
 const MODIFIER_LONG = [...MODIFIER, 'long'] as const satisfies readonly TopicTrait[];
 /** "Master {the:topic}" style objects. */
-const SHORT_OBJECT = ['verbPhrase', 'clause', 'unknownCount', 'superlative', 'animate'] as const satisfies readonly TopicTrait[];
+const SHORT_OBJECT = ['verbPhrase', 'clause', 'unknownCount', 'superlative', 'animate', 'fixedName'] as const satisfies readonly TopicTrait[];
 const OBJECT = [...SHORT_OBJECT, 'postModified'] as const satisfies readonly TopicTrait[];
-const POSSESSIVE = ['verbPhrase', 'postModified', 'clause', 'determined', 'unknownCount', 'superlative'] as const satisfies readonly TopicTrait[];
+const POSSESSIVE = ['verbPhrase', 'postModified', 'clause', 'determined', 'unknownCount', 'superlative', 'fixedName'] as const satisfies readonly TopicTrait[];
 /** Any "Master …" framing: not for people or animals ("Master Dogs") or things like news. */
 const MASTERY = ['animate', 'intangible'] as const satisfies readonly TopicTrait[];
-/** Price comparisons: only for things that can be bought. */
-const PRICE = ['animate', 'intangible'] as const satisfies readonly TopicTrait[];
-const COUNT_ADJECTIVE = ['singular', 'verbPhrase', 'postModified', 'determined', 'clause', 'superlative', 'animate'] as const satisfies readonly TopicTrait[];
+/** Price comparisons: only for things that can be bought, not people, intangibles or activities. */
+const PRICE = ['animate', 'intangible', 'activity', 'fixedName'] as const satisfies readonly TopicTrait[];
+const COUNT_ADJECTIVE = ['singular', 'verbPhrase', 'postModified', 'determined', 'clause', 'superlative', 'animate', 'fixedName'] as const satisfies readonly TopicTrait[];
 const COUNT_ADJECTIVE_LONG = [...COUNT_ADJECTIVE, 'long'] as const satisfies readonly TopicTrait[];
 /** "{topic} Success" reads naturally only for activities and fields (uncountable, not mass). */
-const ACTIVITY_ONLY = ['singular', 'plural', 'verbPhrase', 'postModified', 'mass', 'determined', 'clause', 'superlative'] as const satisfies readonly TopicTrait[];
+const ACTIVITY_ONLY = ['singular', 'plural', 'verbPhrase', 'postModified', 'mass', 'determined', 'clause', 'superlative', 'fixedName'] as const satisfies readonly TopicTrait[];
 
 export const TEMPLATES = {
   'outcome-constraint': [
@@ -111,7 +114,7 @@ export const TEMPLATES = {
     { id: 'nm-2', text: '{topic}: {number} Secrets for Faster Progress' },
     { id: 'nm-3', text: '{topic}: {number} Fast, Easy Wins' },
     { id: 'nm-4', text: '{topic}: {number} Essential Steps to Master {It|Them}', avoid: MASTERY },
-    { id: 'nm-5', text: '{number} Easy Ways to Get Better at {topic} Fast', avoid: ['singular', 'plural', 'postModified', 'mass', 'clause', 'superlative'] },
+    { id: 'nm-5', text: '{number} Easy Ways to Get Better at {topic} Fast', avoid: ['singular', 'plural', 'postModified', 'mass', 'clause', 'superlative', 'fixedName'] },
     { id: 'nm-6', text: '{topic}: {number} Simple Secrets' },
     { id: 'nm-7', text: '{keyword}: {number} Best Pro Secrets' },
     { id: 'nm-8', text: '{number} Quick {keyword} Secrets I Wish I Knew', avoid: MODIFIER },
@@ -122,10 +125,10 @@ export const TEMPLATES = {
   ],
   versus: [
     { id: 'vs-1', text: 'Cheap vs Expensive {topic}: Which Is Best?', avoid: [...COUNT_ADJECTIVE_LONG, ...PRICE] },
-    { id: 'vs-2', text: '{topic}: Best Value or Hype?', avoid: PRICE },
+    { id: 'vs-2', text: '{topic}: Honest Pick or Hype?', avoid: ['animate'] },
     { id: 'vs-3', text: '{topic}: Beginner vs Pro, Honest Results', avoid: ['animate'] },
     { id: 'vs-4', text: '{topic}: DIY or Pro? Best Bet' },
-    { id: 'vs-5', text: '{topic}: Budget or Premium? Best Pick', avoid: PRICE },
+    { id: 'vs-5', text: '{topic}: Hard or Easy? The Honest Truth', avoid: ['animate'] },
     { id: 'vs-6', text: 'Old vs New {topic}: The Surprising Winner', avoid: [...COUNT_ADJECTIVE, 'intangible'] },
     { id: 'vs-7', text: '{keyword}: Cheap vs Pricey, Honest Results', avoid: PRICE },
     { id: 'vs-8', text: '{keyword}: Worth It or Not? An Honest Test', avoid: ['animate'] },
@@ -141,7 +144,7 @@ export const TEMPLATES = {
     { id: 'q-4', text: 'How Do the Pros Master {the:topic} So Fast?', avoid: [...OBJECT, 'intangible'] },
     { id: 'q-5', text: 'Honest Review: {Is|Are} {a:topic} Really Worth It?', avoid: [...ARTICLE, 'animate'] },
     { id: 'q-6', text: '{Is|Are} {a:topic} {a Secret Weapon|Secret Weapons}?', avoid: ARTICLE },
-    { id: 'q-7', text: 'Which {keyword} {Is|Are} Actually Best for {audience}?', avoid: ['uncountable', 'verbPhrase', 'postModified', 'long', 'determined', 'clause', 'unknownCount', 'superlative', 'animate'] },
+    { id: 'q-7', text: 'Which {keyword} {Is|Are} Actually Best for {audience}?', avoid: ['uncountable', 'verbPhrase', 'postModified', 'long', 'determined', 'clause', 'unknownCount', 'superlative', 'animate', 'fixedName'] },
     { id: 'q-8', text: '{keyword}: How Long to Really Master {It|Them}?', avoid: MASTERY },
     { id: 'q-9', text: '{keyword}: How Do the Best Improve So Fast?' },
     { id: 'q-10', text: '{keyword}: Are You Making These {number} Simple Mistakes?', avoid: ['long'] },

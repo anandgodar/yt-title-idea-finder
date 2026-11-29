@@ -245,6 +245,86 @@ before this feature). `previous` was therefore restored to the pre-feature entry
 (`13a22b5`: generator `fnv1a32-c0f3f58e`, total 63.305, 34 grammar problems; see bench-before.md), with
 a reason covering the whole feature. `--check` against the new baseline passes.
 
+## Phases 9 and 10: convergence (T052–T057)
+
+Fixed in generation only. The scorer, the scoring rules, the benchmark topics and the baseline numbers
+were not touched to make the gate pass.
+
+- **Multi-word names (T052)**: the `unknownCount` rule now covers multi-word noun phrases whose head is
+  not a known common noun ("new york", "taylor swift"). They render bare, and the article, possessive and
+  "Which" templates avoid them. `countableNouns` gained everyday compound heads (machine, speech,
+  starter, course, workout…) so "an Espresso Machine" and "a Wedding Speech" still work.
+- **Framing limits on the remaining templates (T053)**: every "Master …" template now avoids `animate`
+  and `intangible`; "Worth It", "Beginner vs Pro" and "Why Your … Fail" avoid `animate` ("Why Your … Fail"
+  avoids `intangible` too). No more "Dogs: How to Master Them Fast", "Why Your Dogs Fail" or "How Do the
+  Pros Master News So Fast?".
+- **Merge gate regression (T054 → T055)**: after T053, `--check` failed with "Average keyword match below
+  baseline: 71.3 < 71.4" (71.25 vs 71.375). The whole drop was "video editing" + "premiere pro". Before
+  T053 that topic happened to draw "Video Editing: Beginner vs Pro, Honest Results", which partly matches
+  the keyword through "Pro" (25 points). The new `avoid` lists changed the shuffle, so it no longer did.
+  The same output showed a real general defect: price framing on activities ("Cheap vs Expensive Video
+  Editing", "Video Editing: Best Value or Hype?"; readthrough.md row 10 had already rejected "Personal
+  Finance: Best Value or Hype?").
+  - New trait `activity`: an uncountable noun phrase is now either `mass` (coffee, news, glass) or
+    `activity` (chess, video editing, budget travel, data science). Activities are done, not bought, so
+    every price comparison (`PRICE`) avoids them.
+  - vs-2 and vs-5 were price comparisons as well. Without new text, an activity topic would keep only 3
+    topic versus templates. They now read "{topic}: Honest Pick or Hype?" and "{topic}: Hard or Easy?
+    The Honest Truth" (avoid `animate`). Price framing stays on vs-1, vs-7 and vs-12 for things that can
+    be bought. Activity subjects keep ≥ 4 templates in each pool (T017). With `intangible` as well
+    ("history") they keep ≥ 4 per pattern, as `intangible` did since Phase 8.
+  - Result: keyword match 71.375 (equal to the baseline, which passes), total 78.915, curiosity 44.8,
+    power words 84.4. Every other sub-score is at or above its baseline.
+- **Names with their own "the" (T056)**: new trait `fixedName` covers a typed "the" before a head that is
+  not a known common noun in either number ("the beatles", "the big apple"). It always renders with its
+  article ("The Beatles: 10 Simple Secrets", "Are the Beatles Secret Weapons?"). Possessive, modifier,
+  adjective, price comparison, "Which", "Better at", "Success" and "Master {the:topic}" templates avoid
+  it. No more "Why Your Beatles Fail", "Beatles: 3 Mistakes", "Cheap vs Expensive Beatles", "Old vs New
+  Beatles" or "Master the Beatles Without Stress". "the keto diet" and "the kids" have known heads and
+  keep the usual rules. Known limit: a known-noun gap such as "the french language" is also treated as a
+  fixed name. It keeps its "the", which reads fine.
+- **Tests**: grammar.test.ts covers `activity` on every uncountable activity row and adds the
+  `fixedName` cases. templates.test.ts checks that price comparisons avoid `activity` and covers the new
+  trait combinations. generator.test.ts adds activities ("no price comparison"), "the beatles"
+  (`\byour beatles\b`, `^beatles\b`) and "the big apple" to the general-topic regression test. Six
+  seed-dependent "contains this exact title" checks now use a different keyword. Each one still asserts
+  the same title shape.
+
+### Benchmark after Phase 10 (`npm run bench -- --check` against the committed post-Phase-8 baseline)
+
+#### Title quality benchmark
+
+Topics: 10 · Titles: 200 · Generator: fnv1a32-7b329e10
+
+| Metric | Baseline | Current | Δ | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| Average total | 78.5 | 78.9 | +0.4 | ≥ 75.0 | met |
+| Average curiosity | 44.5 | 44.8 | +0.3 | — | — |
+| Average clarity | 94.0 | 94.0 | 0.0 | — | — |
+| Average length | 100.0 | 100.0 | 0.0 | — | — |
+| Average power words | 82.8 | 84.4 | +1.6 | — | — |
+| Average keyword match | 71.4 | 71.4 | 0.0 | — | — |
+| Zero-power-word titles | 0 (0.0%) | 0 (0.0%) | 0 (0.0) | < 20% | met |
+| Titles of 60+ characters | 0 (0.0%) | 0 (0.0%) | 0 (0.0) | < 5% | met |
+
+#### Grammar (tricky topics)
+
+Topics: 16 · Titles: 320 · Problems: 0 · SC-004: met
+
+none
+
+#### Merge check
+
+PASS: every average is at or above baseline and there are no grammar problems.
+
+### Baseline reset (T057, FR-015a)
+
+The check above passed against the committed baseline first. Then `npm run bench -- --write-baseline
+--reason "002-better-title-templates (whole feature, Phases 1-10): …"` put these figures in `current`
+(generator `fnv1a32-7b329e10`, total 78.915), and `previous` was restored to the pre-feature entry
+(generator `fnv1a32-c0f3f58e`, total 63.305), as in T050. `--check` against the new baseline passes;
+see [bench-after.md](./bench-after.md).
+
 ## Note on the 63.3 baseline vs the 64.8 in the feature request (research R7)
 
 The 10 topics behind the request's figures (64.8 total, curiosity 36, power words 27.8, 114/200
@@ -262,7 +342,7 @@ mismatches (e.g. "master" applied to running shoes), not grammar problems. Detai
 
 ## Validation
 
-- `npm test`: 13 files, 1057 tests pass after Phase 8 (942 after Phase 7, 777 before it): grammar, checker, template
+- `npm test`: 13 files, 1119 tests pass after Phase 10 (1057 after Phase 8, 942 after Phase 7, 777 before it): grammar, checker, template
   invariants incl. short-form and refined-trait coverage, bench, generator incl. hand-approved titles,
   SC-006/SC-007, pattern fit, scorer integrity
 - `npm run lint`, `npm run typecheck`, `npm run build`: clean

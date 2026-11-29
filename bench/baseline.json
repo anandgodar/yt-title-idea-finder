@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "current": {
-    "generator": "fnv1a32-58655420",
+    "generator": "fnv1a32-7b329e10",
     "topics": 10,
     "titles": 200,
     "metrics": {
-      "avgTotal": 78.535,
-      "avgCuriosity": 44.5,
+      "avgTotal": 78.915,
+      "avgCuriosity": 44.8,
       "avgClarity": 94,
       "avgLength": 100,
-      "avgPowerWords": 82.8,
+      "avgPowerWords": 84.4,
       "avgKeywordMatch": 71.375,
       "zeroPowerCount": 0,
       "zeroPowerPct": 0,
@@ -35,6 +35,6 @@
       "over60Pct": 20,
       "grammarProblems": 34
     },
-    "reason": "002-better-title-templates (whole feature, Phases 1-8): template rework, grammar-aware generation and grammar convergence; previous = pre-feature generator measurement (bench-before.md)"
+    "reason": "002-better-title-templates (whole feature, Phases 1-10): template rework, grammar-aware generation and grammar convergence; previous = pre-feature generator measurement (bench-before.md)"
   }
 }

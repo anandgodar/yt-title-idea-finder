@@ -44,6 +44,8 @@ Authoring rules:
 | Possessive ("Your {topic}"), modifier, or adjective before the subject | `determined` (the user's own "my …") |
 | Anything but a subject-first `{subject}: …` template | `clause` (a question or bare "how to" is not a noun) |
 | "{keyword} Success", "Better at {topic}", "Master Your {keyword}" | `mass` (and `uncountable` for "Your") |
+| Price comparison ("Cheap vs Expensive", "Cheap or Premium", "Cheap vs Pricey") | `animate`, `intangible`, `activity` (T049, T055) |
+| Possessive, modifier, adjective, price comparison, "Which", "Better at", "Success", "Master {the:topic}" | `fixedName` (T056) |
 
 Every pattern keeps at least 4 short forms (≤ ~22 characters of fixed text) so that a subject of
 up to 37 rendered characters still gives titles under 60 (T038, tested in `templates.test.ts`).

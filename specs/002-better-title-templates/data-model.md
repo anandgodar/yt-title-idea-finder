@@ -17,8 +17,14 @@ type TopicTrait =
   | 'long'          // ≥ 5 words or ≥ 35 characters
   | 'mass'          // uncountable substance, not an activity or field: "coffee", "news", "glass" (T041/T043)
   | 'determined'    // opens with the user's own possessive/demonstrative: "my first marathon" (T039)
-  | 'clause';       // not a noun phrase: "why sourdough fails", a bare "how to", function words only (T040)
+  | 'clause'        // not a noun phrase: "why sourdough fails", a bare "how to", function words only (T040)
+  | 'activity'      // uncountable activity or field, the counterpart of `mass`: "chess", "video editing" (T055)
+  | 'fixedName';    // a typed "the" before a head that is no known common noun: "the beatles" (T056)
 ```
+
+Phases 8–9 also added `unknownCount`, `superlative`, `animate` and `intangible`; `src/lib/types.ts` holds
+the full list with comments. An uncountable noun phrase is exactly one of `mass` or `activity`. A
+`fixedName` always renders with its own "the", whatever the slot form.
 
 Exactly one of `singular`, `plural` or `uncountable` applies. The other traits are optional
 flags. A `clause` is treated as `uncountable` (singular agreement, no article). "how to X" is

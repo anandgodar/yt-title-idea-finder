@@ -114,6 +114,8 @@ describe('trait coverage (FR-002, FR-008)', () => {
 // co-occur: a clause is never a verb phrase or determined; mass only refines uncountable.
 const REFINED: TopicTrait[][] = [
   ...subsets(['postModified', 'long'] as const).map((s) => ['uncountable', 'mass', ...s] as TopicTrait[]),
+  // T055: activities and fields ("chess", "video editing") lose the price comparisons.
+  ...subsets(['postModified', 'long'] as const).map((s) => ['uncountable', 'activity', ...s] as TopicTrait[]),
   ...(['singular', 'plural', 'uncountable'] as const).flatMap((n) =>
     subsets(['postModified', 'long'] as const).map((s) => [n, 'determined', ...s] as TopicTrait[]),
   ),
@@ -150,8 +152,8 @@ describe('refined trait coverage (T039–T043)', () => {
 
 // T045–T049: the Phase 8 traits, in the combinations analyzePhrase can produce. unknownCount is
 // always singular, and since T052 may be multi-word ("new york", "taylor swift for beginners");
-// superlative and animate are noun phrases of any number; intangible heads are uncountable (news,
-// history) or plural.
+// superlative and animate are noun phrases of any number; intangible heads are uncountable (news is
+// mass, history an activity or field) or plural.
 const PHASE8: TopicTrait[][] = [
   ...subsets(['postModified', 'long'] as const).map((s) => ['singular', 'unknownCount', ...s] as TopicTrait[]),
   ...(['singular', 'plural', 'uncountable'] as const).flatMap((n) =>
@@ -160,7 +162,10 @@ const PHASE8: TopicTrait[][] = [
       [n, 'animate', ...s] as TopicTrait[],
     ]),
   ),
-  ...subsets(['postModified', 'long', 'mass'] as const).map((s) => ['uncountable', 'intangible', ...s] as TopicTrait[]),
+  // An uncountable noun phrase is either mass ("news") or an activity or field ("history") (T055).
+  ...(['mass', 'activity'] as const).flatMap((k) =>
+    subsets(['postModified', 'long'] as const).map((s) => ['uncountable', 'intangible', k, ...s] as TopicTrait[]),
+  ),
   ['plural', 'intangible'],
 ];
 
@@ -174,12 +179,13 @@ describe('Phase 8 trait coverage (T045–T049)', () => {
     }
   });
 
-  it('every template that adds an article avoids unknownCount; price comparisons avoid animate and intangible', () => {
+  it('every template that adds an article avoids unknownCount; price comparisons avoid animate, intangible and activity', () => {
     for (const { t } of ALL) {
       if (/\{(a|the):/.test(t.text)) expect(t.avoid ?? [], t.id).toContain('unknownCount');
-      if (/cheap|premium|best value|pricey/i.test(t.text)) {
+      if (/cheap|premium|best value|pricey|expensive|budget/i.test(t.text)) {
         expect(t.avoid ?? [], t.id).toContain('animate');
         expect(t.avoid ?? [], t.id).toContain('intangible');
+        expect(t.avoid ?? [], t.id).toContain('activity');
       }
     }
   });

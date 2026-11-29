@@ -17,10 +17,10 @@ const CASES: Array<[string, Expect]> = [
   ['one-pot meals', { core: 'one-pot meals', leadingArticle: null, head: 'meals', number: 'plural', vowelSound: false, traits: ['plural'] }],
   ['coffee', { core: 'coffee', leadingArticle: null, head: 'coffee', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['home espresso', { core: 'home espresso', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
-  ['personal finance', { core: 'personal finance', leadingArticle: null, head: 'finance', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['personal finance', { core: 'personal finance', leadingArticle: null, head: 'finance', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
   [
     'budget meal prep for college students',
-    { core: 'budget meal prep for college students', leadingArticle: null, head: 'prep', number: 'uncountable', vowelSound: false, traits: ['long', 'postModified', 'uncountable'] },
+    { core: 'budget meal prep for college students', leadingArticle: null, head: 'prep', number: 'uncountable', vowelSound: false, traits: ['activity', 'long', 'postModified', 'uncountable'] },
   ],
   [
     'beginner watercolor painting techniques',
@@ -34,28 +34,28 @@ const CASES: Array<[string, Expect]> = [
   ],
   ['espresso machine', { core: 'espresso machine', leadingArticle: null, head: 'machine', number: 'singular', vowelSound: true, traits: ['singular'] }],
   // General topics.
-  ['chess', { core: 'chess', leadingArticle: null, head: 'chess', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
-  ['vegetable gardening', { core: 'vegetable gardening', leadingArticle: null, head: 'gardening', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['chess', { core: 'chess', leadingArticle: null, head: 'chess', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
+  ['vegetable gardening', { core: 'vegetable gardening', leadingArticle: null, head: 'gardening', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
   ['index funds', { core: 'index funds', leadingArticle: null, head: 'funds', number: 'plural', vowelSound: true, traits: ['plural'] }],
   ['bake bread', { core: 'baking bread', leadingArticle: null, head: 'bread', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
   ['swim faster', { core: 'swimming faster', leadingArticle: null, head: 'faster', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
   ['an umbrella', { core: 'umbrella', leadingArticle: 'an', head: 'umbrella', number: 'singular', vowelSound: true, traits: ['singular'] }],
   ['university applications', { core: 'university applications', leadingArticle: null, head: 'applications', number: 'plural', vowelSound: false, traits: ['plural'] }],
-  ['electronics', { core: 'electronics', leadingArticle: null, head: 'electronics', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
+  ['electronics', { core: 'electronics', leadingArticle: null, head: 'electronics', number: 'uncountable', vowelSound: true, traits: ['activity', 'uncountable'] }],
   ['glass', { core: 'glass', leadingArticle: null, head: 'glass', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['raising children', { core: 'raising children', leadingArticle: null, head: 'children', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
-  ['learning spanish fast', { core: 'learning spanish fast', leadingArticle: null, head: 'spanish', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
-  ['8-bit music', { core: '8-bit music', leadingArticle: null, head: 'music', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
+  ['learning spanish fast', { core: 'learning spanish fast', leadingArticle: null, head: 'spanish', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
+  ['8-bit music', { core: '8-bit music', leadingArticle: null, head: 'music', number: 'uncountable', vowelSound: true, traits: ['activity', 'uncountable'] }],
   // Mass nouns (T041): music genres are activities ("better at jazz"); materials and stuff are mass.
-  ['jazz', { core: 'jazz', leadingArticle: null, head: 'jazz', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['jazz', { core: 'jazz', leadingArticle: null, head: 'jazz', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
   ['blues guitar', { core: 'blues guitar', leadingArticle: null, head: 'guitar', number: 'singular', vowelSound: false, traits: ['singular'] }],
-  ['blues', { core: 'blues', leadingArticle: null, head: 'blues', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
-  ['hip-hop', { core: 'hip-hop', leadingArticle: null, head: 'hip-hop', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['blues', { core: 'blues', leadingArticle: null, head: 'blues', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
+  ['hip-hop', { core: 'hip-hop', leadingArticle: null, head: 'hip-hop', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
   ['wood', { core: 'wood', leadingArticle: null, head: 'wood', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['polymer clay', { core: 'polymer clay', leadingArticle: null, head: 'clay', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['leather', { core: 'leather', leadingArticle: null, head: 'leather', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['news', { core: 'news', leadingArticle: null, head: 'news', number: 'uncountable', vowelSound: false, traits: ['intangible', 'mass', 'uncountable'] }],
-  ['fishing', { core: 'fishing', leadingArticle: null, head: 'fishing', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['fishing', { core: 'fishing', leadingArticle: null, head: 'fishing', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
   // Leading possessive or demonstrative (T039): kept in the core, no article added.
   ['my first marathon', { core: 'my first marathon', leadingArticle: null, head: 'marathon', number: 'singular', vowelSound: false, traits: ['determined', 'singular'] }],
   ['your morning routine', { core: 'your morning routine', leadingArticle: null, head: 'routine', number: 'singular', vowelSound: false, traits: ['determined', 'singular'] }],
@@ -77,10 +77,10 @@ const CASES: Array<[string, Expect]> = [
   ['excel', { core: 'excel', leadingArticle: null, head: 'excel', number: 'singular', vowelSound: true, traits: ['singular', 'unknownCount'] }],
   ['python', { core: 'python', leadingArticle: null, head: 'python', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
   ['drone', { core: 'drone', leadingArticle: null, head: 'drone', number: 'singular', vowelSound: false, traits: ['singular'] }],
-  ['data science', { core: 'data science', leadingArticle: null, head: 'science', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
-  ['computer science', { core: 'computer science', leadingArticle: null, head: 'science', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
-  ['biology', { core: 'biology', leadingArticle: null, head: 'biology', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
-  ['chemistry', { core: 'chemistry', leadingArticle: null, head: 'chemistry', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['data science', { core: 'data science', leadingArticle: null, head: 'science', number: 'uncountable', vowelSound: false, traits: ['activity', 'intangible', 'uncountable'] }],
+  ['computer science', { core: 'computer science', leadingArticle: null, head: 'science', number: 'uncountable', vowelSound: false, traits: ['activity', 'intangible', 'uncountable'] }],
+  ['biology', { core: 'biology', leadingArticle: null, head: 'biology', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
+  ['chemistry', { core: 'chemistry', leadingArticle: null, head: 'chemistry', number: 'uncountable', vowelSound: false, traits: ['activity', 'uncountable'] }],
   // Verb phrases beyond the fixed list (T046): a plain word before an article or determiner.
   ['paint a room', { core: 'painting a room', leadingArticle: null, head: 'room', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
   ['cook rice', { core: 'cooking rice', leadingArticle: null, head: 'rice', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
@@ -93,7 +93,7 @@ const CASES: Array<[string, Expect]> = [
   // People, animals and things that cannot be bought (T049).
   ['kids', { core: 'kids', leadingArticle: null, head: 'kids', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
   ['dogs', { core: 'dogs', leadingArticle: null, head: 'dogs', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
-  ['history', { core: 'history', leadingArticle: null, head: 'history', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
+  ['history', { core: 'history', leadingArticle: null, head: 'history', number: 'uncountable', vowelSound: false, traits: ['activity', 'intangible', 'uncountable'] }],
   // Multi-word names (T052): a singular head that is not a known countable noun takes no article.
   ['new york', { core: 'new york', leadingArticle: null, head: 'york', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
   ['taylor swift', { core: 'taylor swift', leadingArticle: null, head: 'swift', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
@@ -105,7 +105,13 @@ const CASES: Array<[string, Expect]> = [
   ['eight-week plan', { core: 'eight-week plan', leadingArticle: null, head: 'plan', number: 'singular', vowelSound: true, traits: ['singular'] }],
   // A typed article or a superlative settles the article.
   ['the new york marathon', { core: 'new york marathon', leadingArticle: 'the', head: 'marathon', number: 'singular', vowelSound: false, traits: ['singular'] }],
-  ['the big apple', { core: 'big apple', leadingArticle: 'the', head: 'apple', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  // T056: a typed "the" before a head that is no known common noun is part of a name.
+  ['the big apple', { core: 'big apple', leadingArticle: 'the', head: 'apple', number: 'singular', vowelSound: false, traits: ['fixedName', 'singular'] }],
+  ['the beatles', { core: 'beatles', leadingArticle: 'the', head: 'beatles', number: 'plural', vowelSound: false, traits: ['fixedName', 'plural'] }],
+  ['the rolling stones', { core: 'rolling stones', leadingArticle: 'the', head: 'stones', number: 'plural', vowelSound: false, traits: ['fixedName', 'plural'] }],
+  // Known common nouns in either number keep the ordinary rules.
+  ['the kids', { core: 'kids', leadingArticle: 'the', head: 'kids', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
+  ['the air fryers', { core: 'air fryers', leadingArticle: 'the', head: 'fryers', number: 'plural', vowelSound: true, traits: ['plural'] }],
 ];
 
 describe('analyzePhrase', () => {
@@ -213,7 +219,8 @@ describe('indefiniteArticle / renderPhrase / agree', () => {
     ['new york', 'new york', 'new york', 'new york'],
     ['taylor swift', 'taylor swift', 'taylor swift', 'taylor swift'],
     ['wedding speech', 'wedding speech', 'a wedding speech', 'the wedding speech'],
-    ['the big apple', 'big apple', 'the big apple', 'the big apple'],
+    ['the big apple', 'the big apple', 'the big apple', 'the big apple'],
+    ['the beatles', 'the beatles', 'the beatles', 'the beatles'],
   ])('%j renders bare/a/the as %j / %j / %j', (s, b, a, the) => {
     expect(renderPhrase(p(s), 'bare')).toBe(b);
     expect(renderPhrase(p(s), 'a')).toBe(a);

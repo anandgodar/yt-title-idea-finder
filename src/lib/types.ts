@@ -39,7 +39,18 @@ export type TopicTrait =
   /** Heads on people or animals ("kids", "dogs"): no buying or "Master …" framing. */
   | 'animate'
   /** Heads on something that cannot be bought ("news", "history", "advice"): no price comparison. */
-  | 'intangible';
+  | 'intangible'
+  /**
+   * An uncountable noun phrase naming an activity, skill or field ("chess", "video editing",
+   * "budget travel"), not a thing: it is done, not bought, so no price comparison.
+   */
+  | 'activity'
+  /**
+   * A typed "the" before a head that is not a known common noun: a fixed name ("the beatles", "the
+   * big apple"). It always keeps its own article ("The Beatles: …") and takes no possessive, added
+   * modifier, price comparison or "Master …" object.
+   */
+  | 'fixedName';
 
 /** Output of `analyzePhrase()` in grammar.ts. */
 export interface PhraseInfo {
