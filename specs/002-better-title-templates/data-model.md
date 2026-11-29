@@ -14,11 +14,16 @@ type TopicTrait =
   | 'uncountable'   // "coffee", "personal finance", gerunds, -ics, leading-verb phrases
   | 'verbPhrase'    // starts with a listed imperative verb and has ≥ 2 words: "learn piano"
   | 'postModified'  // a preposition after the first word: "home espresso for beginners"
-  | 'long';         // ≥ 5 words or ≥ 35 characters
+  | 'long'          // ≥ 5 words or ≥ 35 characters
+  | 'mass'          // uncountable substance, not an activity or field: "coffee", "news", "glass" (T041/T043)
+  | 'determined'    // opens with the user's own possessive/demonstrative: "my first marathon" (T039)
+  | 'clause';       // not a noun phrase: "why sourdough fails", a bare "how to", function words only (T040)
 ```
 
 Exactly one of `singular`, `plural` or `uncountable` applies. The other traits are optional
-flags.
+flags. A `clause` is treated as `uncountable` (singular agreement, no article). "how to X" is
+rewritten to the gerund core ("how to start a podcast" → "starting a podcast", `verbPhrase`).
+`determined` and `clause` subjects always render bare: no article is ever added before them.
 
 ### PhraseInfo (output of `analyzePhrase(phrase)`)
 

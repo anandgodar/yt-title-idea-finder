@@ -15,8 +15,8 @@ const CASES: Array<[string, Expect]> = [
   ['hour-long workout', { core: 'hour-long workout', leadingArticle: null, head: 'workout', number: 'singular', vowelSound: true, traits: ['singular'] }],
   ['ukulele', { core: 'ukulele', leadingArticle: null, head: 'ukulele', number: 'singular', vowelSound: false, traits: ['singular'] }],
   ['one-pot meals', { core: 'one-pot meals', leadingArticle: null, head: 'meals', number: 'plural', vowelSound: false, traits: ['plural'] }],
-  ['coffee', { core: 'coffee', leadingArticle: null, head: 'coffee', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
-  ['home espresso', { core: 'home espresso', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['coffee', { core: 'coffee', leadingArticle: null, head: 'coffee', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
+  ['home espresso', { core: 'home espresso', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['personal finance', { core: 'personal finance', leadingArticle: null, head: 'finance', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
   [
     'budget meal prep for college students',
@@ -30,7 +30,7 @@ const CASES: Array<[string, Expect]> = [
   ['learn piano', { core: 'learning piano', leadingArticle: null, head: 'piano', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
   [
     'home espresso for beginners',
-    { core: 'home espresso for beginners', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['postModified', 'uncountable'] },
+    { core: 'home espresso for beginners', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['mass', 'postModified', 'uncountable'] },
   ],
   ['espresso machine', { core: 'espresso machine', leadingArticle: null, head: 'machine', number: 'singular', vowelSound: true, traits: ['singular'] }],
   // General topics.
@@ -42,10 +42,32 @@ const CASES: Array<[string, Expect]> = [
   ['an umbrella', { core: 'umbrella', leadingArticle: 'an', head: 'umbrella', number: 'singular', vowelSound: true, traits: ['singular'] }],
   ['university applications', { core: 'university applications', leadingArticle: null, head: 'applications', number: 'plural', vowelSound: false, traits: ['plural'] }],
   ['electronics', { core: 'electronics', leadingArticle: null, head: 'electronics', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
-  ['glass', { core: 'glass', leadingArticle: null, head: 'glass', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['glass', { core: 'glass', leadingArticle: null, head: 'glass', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
   ['raising children', { core: 'raising children', leadingArticle: null, head: 'children', number: 'plural', vowelSound: false, traits: ['plural'] }],
   ['learning spanish fast', { core: 'learning spanish fast', leadingArticle: null, head: 'spanish', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
   ['8-bit music', { core: '8-bit music', leadingArticle: null, head: 'music', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
+  // Mass nouns (T041): music genres are activities ("better at jazz"); materials and stuff are mass.
+  ['jazz', { core: 'jazz', leadingArticle: null, head: 'jazz', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['blues guitar', { core: 'blues guitar', leadingArticle: null, head: 'guitar', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['blues', { core: 'blues', leadingArticle: null, head: 'blues', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['hip-hop', { core: 'hip-hop', leadingArticle: null, head: 'hip-hop', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['wood', { core: 'wood', leadingArticle: null, head: 'wood', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
+  ['polymer clay', { core: 'polymer clay', leadingArticle: null, head: 'clay', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
+  ['leather', { core: 'leather', leadingArticle: null, head: 'leather', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
+  ['news', { core: 'news', leadingArticle: null, head: 'news', number: 'uncountable', vowelSound: false, traits: ['mass', 'uncountable'] }],
+  ['fishing', { core: 'fishing', leadingArticle: null, head: 'fishing', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  // Leading possessive or demonstrative (T039): kept in the core, no article added.
+  ['my first marathon', { core: 'my first marathon', leadingArticle: null, head: 'marathon', number: 'singular', vowelSound: false, traits: ['determined', 'singular'] }],
+  ['your morning routine', { core: 'your morning routine', leadingArticle: null, head: 'routine', number: 'singular', vowelSound: false, traits: ['determined', 'singular'] }],
+  ['these running shoes', { core: 'these running shoes', leadingArticle: null, head: 'shoes', number: 'plural', vowelSound: false, traits: ['determined', 'plural'] }],
+  ['our home gym', { core: 'our home gym', leadingArticle: null, head: 'gym', number: 'singular', vowelSound: true, traits: ['determined', 'singular'] }],
+  // How-to and question phrasings (T040).
+  ['how to start a podcast', { core: 'starting a podcast', leadingArticle: null, head: 'podcast', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['how to get fit', { core: 'getting fit', leadingArticle: null, head: 'fit', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['how to', { core: 'how to', leadingArticle: null, head: 'how', number: 'uncountable', vowelSound: false, traits: ['clause', 'uncountable'] }],
+  ['why sourdough fails', { core: 'why sourdough fails', leadingArticle: null, head: 'fails', number: 'uncountable', vowelSound: false, traits: ['clause', 'uncountable'] }],
+  ['what is keto', { core: 'what is keto', leadingArticle: null, head: 'keto', number: 'uncountable', vowelSound: false, traits: ['clause', 'uncountable'] }],
+  ['the', { core: 'the', leadingArticle: null, head: 'the', number: 'uncountable', vowelSound: false, traits: ['clause', 'uncountable'] }],
   [
     'restoring vintage mechanical wristwatches',
     { core: 'restoring vintage mechanical wristwatches', leadingArticle: null, head: 'wristwatches', number: 'plural', vowelSound: false, traits: ['long', 'plural'] },
@@ -91,6 +113,9 @@ describe('gerund', () => {
     ['edit', 'editing'],
     ['tie', 'tying'],
     ['see', 'seeing'],
+    ['get', 'getting'],
+    ['start', 'starting'],
+    ['negotiate', 'negotiating'],
   ])('%s → %s', (v, g) => expect(gerund(v)).toBe(g));
 });
 
@@ -131,6 +156,12 @@ describe('indefiniteArticle / renderPhrase / agree', () => {
     ['learn piano', 'learning piano', 'learning piano', 'learning piano'],
     ['ukulele', 'ukulele', 'a ukulele', 'the ukulele'],
     ['an umbrella', 'umbrella', 'an umbrella', 'the umbrella'],
+    ['my first marathon', 'my first marathon', 'my first marathon', 'my first marathon'],
+    ['these running shoes', 'these running shoes', 'these running shoes', 'these running shoes'],
+    ['how to start a podcast', 'starting a podcast', 'starting a podcast', 'starting a podcast'],
+    ['why sourdough fails', 'why sourdough fails', 'why sourdough fails', 'why sourdough fails'],
+    ['jazz', 'jazz', 'jazz', 'jazz'],
+    ['glass', 'glass', 'glass', 'glass'],
   ])('%j renders bare/a/the as %j / %j / %j', (s, b, a, the) => {
     expect(renderPhrase(p(s), 'bare')).toBe(b);
     expect(renderPhrase(p(s), 'a')).toBe(a);

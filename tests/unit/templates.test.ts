@@ -110,6 +110,78 @@ describe('trait coverage (FR-002, FR-008)', () => {
   });
 });
 
+// Realistic combinations of the refinement traits (mass, determined, clause), which never all
+// co-occur: a clause is never a verb phrase or determined; mass only refines uncountable.
+const REFINED: TopicTrait[][] = [
+  ...subsets(['postModified', 'long'] as const).map((s) => ['uncountable', 'mass', ...s] as TopicTrait[]),
+  ...(['singular', 'plural', 'uncountable'] as const).flatMap((n) =>
+    subsets(['postModified', 'long'] as const).map((s) => [n, 'determined', ...s] as TopicTrait[]),
+  ),
+];
+const CLAUSES: TopicTrait[][] = subsets(['long'] as const).map((s) => ['uncountable', 'clause', ...s] as TopicTrait[]);
+
+function usableFor(list: readonly Template[], traits: readonly TopicTrait[]): Template[] {
+  return list.filter((t) => !(t.avoid ?? []).some((a) => traits.includes(a)));
+}
+
+describe('refined trait coverage (T039–T043)', () => {
+  it.each(REFINED.map((s) => [s.join('+'), s]))('%s keeps ≥ 4 templates in each pool', (_name, traits) => {
+    for (const p of PATTERNS) {
+      const ok = usableFor(TEMPLATES[p.id] as readonly Template[], traits);
+      expect(ok.filter((t) => subjectOf(t) === 'topic').length, `${p.id} topic`).toBeGreaterThanOrEqual(4);
+      expect(ok.filter((t) => subjectOf(t) === 'keyword').length, `${p.id} keyword`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  // A clause subject fits only "{subject}: …" templates. Pools fall back to each other, so the
+  // generator needs 4 per pattern across both pools.
+  it.each(CLAUSES.map((s) => [s.join('+'), s]))('%s keeps ≥ 4 templates per pattern', (_name, traits) => {
+    for (const p of PATTERNS) {
+      expect(usableFor(TEMPLATES[p.id] as readonly Template[], traits).length, p.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('every template that does not open with "{subject}:" avoids clause subjects', () => {
+    for (const { t } of ALL) {
+      if (!/^\{(topic|keyword)\}:/.test(t.text)) expect(t.avoid ?? [], t.id).toContain('clause');
+    }
+  });
+});
+
+/**
+ * The shortest rendering of a template for a subject of `chars` characters: articles as the subject
+ * slot form needs them, the agreement form for the number, and the shortest slot words.
+ */
+function shortestLength(t: Template, chars: number, number: 'singular' | 'plural' | 'uncountable'): number {
+  const subject = 'z'.repeat(chars);
+  const text = t.text.replace(PLACEHOLDER, (_w, inner: string) => {
+    if (inner.includes('|')) return inner.split('|')[number === 'plural' ? 1 : 0]!;
+    if (inner.includes(':')) return number === 'singular' ? `${inner.split(':')[0] === 'a' ? 'a' : 'the'} ${subject}` : subject;
+    if (inner === 'topic' || inner === 'keyword') return subject;
+    const words = SLOT_WORDS[inner as keyof typeof SLOT_WORDS] as readonly string[];
+    return words.reduce((a, b) => (b.length < a.length ? b : a));
+  });
+  return text.replace(/\s+/g, ' ').trim().length;
+}
+
+// T038 / Constitution VII / FR-003: long multi-word topics still get titles under 60 characters.
+// The bound is a rendered subject of 37 characters ("budget meal prep for college students"); a
+// singular subject may gain "the "/"a ", so its bare phrase is 33.
+describe('short forms for long subjects (T038)', () => {
+  it.each([
+    ['uncountable', ['uncountable', 'long', 'postModified'], 37],
+    ['uncountable', ['uncountable', 'long'], 37],
+    ['plural', ['plural', 'long'], 37],
+    ['plural', ['plural', 'long', 'postModified'], 37],
+    ['singular', ['singular', 'long'], 33],
+  ] as const)('%s subject %j of %d characters: ≥ 4 templates per pattern render under 60', (number, traits, chars) => {
+    for (const p of PATTERNS) {
+      const fits = usableFor(TEMPLATES[p.id] as readonly Template[], traits).filter((t) => shortestLength(t, chars, number) < 60);
+      expect(fits.length, `${p.id}: ${fits.map((t) => t.id).join(', ')}`).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
 describe('power words and curiosity by construction (FR-004, FR-005)', () => {
   it.each(ALL.map((a) => [a.t.id, a.t]))('%s has 1–2 power words, never 3+ with any slot words', (_id, t) => {
     for (const text of renderings(t, { slots: 'none' })) {

@@ -101,6 +101,11 @@ All Technical Context unknowns are resolved below. Nothing is left as NEEDS CLAR
   shortest over-length draft. If every compatible template in every pool gives 60 or more
   characters, the shortest one is used, which only happens when the topic itself is that long.
   Slot word lists are also trimmed to shorter phrasings.
+- **Amendment (Phase 7, T038)**: every pattern now has at least 4 short forms (~22 characters of
+  fixed text) so a 37-character topic still fits under 60. So that those forms do not push very
+  short topics below the 30-character ideal, a draft under 30 is a soft failure too: it is redrawn
+  and the next template tried, and the longest one is remembered. The fallback order is: first
+  30–59-character draft, else the longest under-30 draft, else the shortest 60+ draft.
 - **Rationale**: This is deterministic (one fixed PRNG order), needs no length table per template,
   and matches the FR-003 wording "only when the topic itself makes a shorter title impossible".
 - **Alternatives considered**: a static length budget per template (it breaks as soon as topic

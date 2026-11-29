@@ -59,28 +59,37 @@ function fillTemplate(template: Template, subjects: Subjects, rng: Prng): string
 }
 
 interface Attempt {
-  /** A unique draft under the length guideline. */
+  /** A unique draft in the ideal length range (30–59 characters). */
   ok: Draft | null;
+  /** The longest unique draft under the ideal range, if no attempt reached it. */
+  short: { draft: Draft; length: number } | null;
   /** The shortest unique draft at or over the guideline, if every attempt was over. */
   over: { draft: Draft; length: number } | null;
 }
 
 /**
- * Draws from `template` up to DUPLICATE_RETRIES times. A duplicate is redrawn; a draft of 60 or
- * more characters is a soft failure: it is redrawn too, and the shortest one is remembered (R5).
+ * Draws from `template` up to DUPLICATE_RETRIES times. A duplicate is redrawn. A draft outside the
+ * ideal 30–59 range is a soft failure: it is redrawn too, and the best one is remembered (R5) —
+ * the longest draft under 30, or the shortest of 60 or more.
  */
 function attempt(template: Template, request: TitleRequest, subjects: Subjects, rng: Prng, seen: Set<string>): Attempt {
   const hasKeyword = request.keyword !== null && subjectOf(template) === 'keyword';
+  let short: Attempt['short'] = null;
   let over: Attempt['over'] = null;
   for (let i = 0; i < DUPLICATE_RETRIES; i++) {
     const text = fillTemplate(template, subjects, rng);
     if (seen.has(text.toLowerCase())) continue;
     const draft = { text, templateId: template.id, hasKeyword };
     const length = countGraphemes(text);
-    if (length < LENGTH.overLimit) return { ok: draft, over: null };
-    if (!over || length < over.length) over = { draft, length };
+    if (length >= LENGTH.overLimit) {
+      if (!over || length < over.length) over = { draft, length };
+    } else if (length < LENGTH.idealMin) {
+      if (!short || length > short.length) short = { draft, length };
+    } else {
+      return { ok: draft, short: null, over: null };
+    }
   }
-  return { ok: null, over };
+  return { ok: null, short, over };
 }
 
 function draftsForPattern(
@@ -93,8 +102,9 @@ function draftsForPattern(
   const compatible = TEMPLATES[pattern].filter((t) => usable(t, subjects));
   const order = shuffle<Template>(rng, compatible);
   // Each planned slot names the pool it draws from; it falls back to the other pool. Within the
-  // pools, the first template giving a unique title under 60 characters wins; otherwise the
-  // shortest unique over-length draft seen is used (only when the topic itself is that long).
+  // pools, the first template giving a unique title of 30–59 characters wins. Otherwise the longest
+  // draft under 30 is used (a very short topic), and only then the shortest draft of 60 or more
+  // (only when the topic itself is that long).
   const isKw = (t: Template) => subjectOf(t) === 'keyword';
   const pools: Template[][] =
     request.keyword !== null ? [order.filter(isKw), order.filter((t) => !isKw(t))] : [order];
@@ -102,18 +112,21 @@ function draftsForPattern(
 
   const drafts: Draft[] = [];
   for (const poolIndex of plan) {
+    type Fallback = { draft: Draft; length: number; pool: Template[]; index: number };
     let chosen: { draft: Draft; pool: Template[]; index: number } | null = null;
-    let fallback: { draft: Draft; length: number; pool: Template[]; index: number } | null = null;
+    let shortFallback: Fallback | null = null;
+    let overFallback: Fallback | null = null;
     const candidates = [pools[poolIndex]!, ...pools.filter((_, i) => i !== poolIndex)];
     for (const pool of candidates) {
       for (let index = 0; index < pool.length && !chosen; index++) {
         const a = attempt(pool[index]!, request, subjects, rng, seen);
         if (a.ok) chosen = { draft: a.ok, pool, index };
-        else if (a.over && (!fallback || a.over.length < fallback.length)) fallback = { ...a.over, pool, index };
+        if (a.short && (!shortFallback || a.short.length > shortFallback.length)) shortFallback = { ...a.short, pool, index };
+        if (a.over && (!overFallback || a.over.length < overFallback.length)) overFallback = { ...a.over, pool, index };
       }
       if (chosen) break;
     }
-    const pickd = chosen ?? fallback;
+    const pickd = chosen ?? shortFallback ?? overFallback;
     if (!pickd) throw new Error(`generateIdeas: ran out of templates for ${pattern}`);
     pickd.pool.splice(pickd.index, 1);
     seen.add(pickd.draft.text.toLowerCase());

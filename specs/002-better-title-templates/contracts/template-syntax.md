@@ -41,6 +41,12 @@ Authoring rules:
 | Bare `{topic}` as a standalone noun phrase ("Master {topic}") | `singular` (use `{the:topic}` or `{a:topic}` instead) |
 | Possessive ("Your {topic}") | `verbPhrase` |
 | A long static text (more than about 30 characters of fixed words) | `long` |
+| Possessive ("Your {topic}"), modifier, or adjective before the subject | `determined` (the user's own "my …") |
+| Anything but a subject-first `{subject}: …` template | `clause` (a question or bare "how to" is not a noun) |
+| "{keyword} Success", "Better at {topic}", "Master Your {keyword}" | `mass` (and `uncountable` for "Your") |
+
+Every pattern keeps at least 4 short forms (≤ ~22 characters of fixed text) so that a subject of
+up to 37 rendered characters still gives titles under 60 (T038, tested in `templates.test.ts`).
 
 ## Generation algorithm (changes from feature 001 in bold)
 
@@ -53,7 +59,9 @@ For each pattern, in `PATTERNS` order:
 4. `draw()` fills the slots. A duplicate is redrawn up to `DUPLICATE_RETRIES` times (unchanged).
    **A draft of 60 or more characters is treated as a soft failure: redraw, then try the next
    template, while remembering the shortest over-length draft. That draft is used only if no
-   compatible template gives a title under 60 characters.**
+   compatible template gives a title under 60 characters.** A draft under the 30-character ideal
+   is a soft failure in the same way (Phase 7): the longest one is remembered and used only when
+   no compatible template gives 30–59 characters, before any 60+ draft is considered.
 5. Interleave the results and score them with the unchanged `scoreTitle` (unchanged).
 
 The PRNG is consumed in a fixed order, so the output stays a pure function of `(topic, keyword)`

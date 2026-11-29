@@ -145,10 +145,10 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
   it('singular: "espresso machine" gets an article where a verb needs one', () => {
     const plain = titles('espresso machine');
     expect(plain).toContain('Why Is the Espresso Machine So Hard to Master?');
-    expect(plain).toContain('How Do the Pros Master the Espresso Machine So Fast?');
+    expect(titles('espresso machine', 'latte art')).toContain('How Do the Pros Master the Espresso Machine So Fast?');
     expect(titles('espresso machine', 'milk frothing')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
     expect(titles('espresso machine', 'budget')).toContain('Is an Espresso Machine a Secret Weapon?');
-    for (const [topic, kw] of [['espresso machine'], ['espresso machine', 'milk frothing'], ['espresso machine', 'budget'], ['home espresso for beginners', 'espresso machine']]) {
+    for (const [topic, kw] of [['espresso machine'], ['espresso machine', 'latte art'], ['espresso machine', 'milk frothing'], ['espresso machine', 'budget'], ['home espresso for beginners', 'espresso machine']]) {
       for (const t of titles(topic!, kw)) {
         expect(t).not.toMatch(/\b(does|is|was|has) espresso machine\b/i);
         expect(t).not.toMatch(/\ba espresso\b/i);
@@ -158,8 +158,8 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
 
   it('plural: "sourdough starters" agrees with its verbs and never takes a/an', () => {
     expect(titles('sourdough starters', 'hydration')).toContain('Why Your Sourdough Starters Fail (and the Easy Fix)');
-    expect(titles('sourdough starters')).toContain('Why Are Sourdough Starters So Hard to Master?');
-    for (const kw of [undefined, 'hydration', 'budget', 'beginners']) {
+    expect(titles('sourdough starters', 'feeding')).toContain('Why Are Sourdough Starters So Hard to Master?');
+    for (const kw of [undefined, 'hydration', 'feeding', 'budget', 'beginners']) {
       for (const t of titles('sourdough starters', kw)) {
         expect(t).not.toMatch(/sourdough starters (fails|is|has|does)\b/i);
         expect(t).not.toMatch(/\b(a|an|is|does|this|that) sourdough starters\b/i);
@@ -172,7 +172,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     expect(guitar).toContain('Honest Review: Is an Electric Guitar Really Worth It?');
     expect(guitar).toContain('Is an Electric Guitar a Secret Weapon?');
     expect(titles('electric guitar')).toContain('Why Is the Electric Guitar So Hard to Master?');
-    expect(titles('ukulele', 'chords')).toContain('Is a Ukulele a Secret Weapon?');
+    expect(titles('ukulele')).toContain('Honest Review: Is a Ukulele Really Worth It?');
     for (const t of [...guitar, ...titles('electric guitar'), ...titles('ukulele'), ...titles('ukulele', 'chords')]) {
       expect(t).not.toMatch(/\ba electric\b|\ban ukulele\b/i);
     }
@@ -188,6 +188,87 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
       const under = set.ideas.filter((i) => i.pattern === p.id && !i.score.overLength);
       expect(under.length, p.id).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  // T038 / Constitution VII / FR-003 / US1-AC4: a shorter grammatical title exists, so use it.
+  it('long topic: "budget meal prep for college students" gives ≥ 18 of 20 titles under 60', () => {
+    const set = generateIdeas(req('budget meal prep for college students'));
+    expect(set.ideas.filter((i) => !i.score.overLength).length).toBeGreaterThanOrEqual(18);
+    expect(set.ideas.map((i) => i.text)).not.toContain('Budget Meal Prep for College Students Without Stress: Faster Results');
+  });
+
+  // T038 / research R5: the short forms that serve long topics do not crowd short topics below the
+  // 30-character ideal; a title under 30 is used only when no compatible template reaches 30.
+  it.each<[string, string | undefined]>([['chess', undefined], ['yoga', undefined], ['cake', undefined], ['x', undefined], ['ai art', undefined], ['chess', 'opening traps']])(
+    'short topic %j / %j: every title is 30–59 characters',
+    (topic, keyword) => {
+      for (const i of generateIdeas(req(topic, keyword)).ideas) {
+        expect(i.score.characters, i.text).toBeGreaterThanOrEqual(30);
+        expect(i.score.overLength, i.text).toBe(false);
+      }
+    },
+  );
+
+  // T039 / FR-001 / FR-002: the user's own determiner is kept and nothing is added before it.
+  it('leading determiner: "my first marathon" takes no extra article, possessive or modifier slot', () => {
+    for (const topic of ['my first marathon', 'your morning routine', 'these running shoes', 'our home gym']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(/\b(a|an|the|your|my|our|their) (my|your|our|his|her|their|this|these|that|those)\b/i);
+          expect(t).not.toMatch(new RegExp(`\\d+ (simple |quick )?${topic}`, 'i'));
+          expect(t).not.toMatch(new RegExp(`${topic} (mistakes|secrets|tips|success|choice)\\b`, 'i'));
+          expect(t).not.toMatch(new RegExp(`\\b(expensive|new|premium|which|best) ${topic}`, 'i'));
+        }
+      }
+    }
+    expect(titles('my first marathon')).toContain('Is My First Marathon a Secret Weapon?');
+    expect(titles('my first marathon')).toContain('What Really Makes My First Marathon Easy to Master?');
+    expect(titles('my first marathon', 'training')).toContain('Honest Review: Is My First Marathon Really Worth It?');
+  });
+
+  // T040 / FR-001 / FR-002: "how to X" becomes the activity "X-ing"; other questions stay subject-first.
+  it('how-to and question topics never take an article or a noun-only slot', () => {
+    const podcast = titles('how to start a podcast');
+    expect(podcast).toContain('Honest Review: Is Starting a Podcast Really Worth It?');
+    expect(podcast).toContain('What Really Makes Starting a Podcast Easy to Master?');
+    for (const topic of ['how to start a podcast', 'how to', 'why sourdough fails', 'how to get fit', 'what is keto']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(/\b(a|an|the|your) (how|why|what)\b/i);
+          expect(t).not.toMatch(/\b(is|are|does|master|at|which|\d+) (how|why|what)\b/i);
+          expect(t).not.toMatch(/\bhow to start\b/i);
+        }
+      }
+    }
+    for (const t of titles('why sourdough fails')) expect(t, t).toMatch(/^Why Sourdough Fails: /);
+  });
+
+  // T041 / FR-001: mass nouns take no a/an and no "Which X Is …".
+  it('mass nouns: jazz, glass, leather and wood take no article', () => {
+    for (const topic of ['jazz', 'glass', 'leather', 'wood', 'hip-hop', 'blues']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(new RegExp(`\\b(a|an|which) ${topic}\\b`, 'i'));
+          expect(t).not.toMatch(new RegExp(`\\b${topic} (are|fail)\\b`, 'i'));
+        }
+      }
+    }
+    expect(titles('jazz')).toContain('What Really Makes Jazz Easy to Master?');
+    expect(titles('jazz', 'scales')).toContain('Why Is Jazz So Hard to Master?');
+  });
+
+  // T043 / FR-006 / SC-010: "Your X" and "better at X" only where they read naturally.
+  it('no "Master Your" or "Better at" on uncountable substances; possessive mastery kept for things', () => {
+    for (const topic of ['news', 'coffee', 'fishing', 'home espresso', 'wine', 'glass']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(new RegExp(`master your ${topic}`, 'i'));
+          if (topic !== 'fishing') expect(t).not.toMatch(new RegExp(`better at ${topic}`, 'i'));
+        }
+      }
+    }
+    const machine = ['', 'budget', 'latte art', 'milk frothing', 'cleaning', 'descaling'].flatMap((k) => titles('espresso machine', k || undefined));
+    expect(machine.some((t) => /^How to Master Your Espresso Machine Fast /.test(t))).toBe(true);
   });
 
   it('the rule checker finds zero problems on all 16 tricky entries (SC-004)', () => {
@@ -236,6 +317,17 @@ describe('SC-006 / SC-007', () => {
   it.each(SETS)('topic %j keyword %j: 20 unique ideas, 4 per pattern', (topic, keyword) => {
     assertInvariants(generateIdeas(req(topic, keyword)));
   });
+
+  // T042 / FR-001 / FR-007 / FR-019: generic article and determiner errors, on every varied topic.
+  it.each(VARIED.flatMap((t) => [[t, undefined], [t, 'quick tips']] as Array<[string, string | undefined]>))(
+    'topic %j keyword %j: no doubled determiner or article before a question word',
+    (topic, keyword) => {
+      for (const t of titles(topic, keyword)) {
+        expect(t).not.toMatch(/\b(a|an|the|your) (my|your|our|their|this|these|the|a|an|how|why|what)\b/i);
+        expect(t).not.toMatch(/\b(a|an) a\b/i);
+      }
+    },
+  );
 
   it('still produces every title for a topic that is itself 60+ characters', () => {
     const set = generateIdeas(req('restoring vintage mechanical wristwatches at home with basic hand tools'));

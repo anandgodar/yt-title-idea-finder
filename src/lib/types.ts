@@ -16,7 +16,19 @@ export interface TitlePattern {
  * Grammatical traits of a subject phrase (specs/002-better-title-templates/data-model.md).
  * Exactly one of singular, plural or uncountable applies; the others are optional flags.
  */
-export type TopicTrait = 'singular' | 'plural' | 'uncountable' | 'verbPhrase' | 'postModified' | 'long';
+export type TopicTrait =
+  | 'singular'
+  | 'plural'
+  | 'uncountable'
+  | 'verbPhrase'
+  | 'postModified'
+  | 'long'
+  /** Uncountable substance or thing ("coffee", "news", "glass"), not an activity or field ("chess", "yoga"). */
+  | 'mass'
+  /** Opens with the user's own possessive or demonstrative ("my first marathon", "these shoes"). */
+  | 'determined'
+  /** Not a noun phrase: a question clause ("why sourdough fails"), a bare "how to", or function words only. */
+  | 'clause';
 
 /** Output of `analyzePhrase()` in grammar.ts. */
 export interface PhraseInfo {
