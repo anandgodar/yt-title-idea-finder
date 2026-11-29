@@ -106,6 +106,70 @@ The baseline was then reset (FR-015a) with
 `bench/baseline.json` now has these figures in `current` and the pre-feature figures in `previous`,
 together with the reason.
 
+## Phase 7: grammar convergence (T038–T044)
+
+Three critical gaps found by `/speckit-converge`, plus three partial ones, are fixed in generation only.
+The scorer and the scoring exports are unchanged (the hash checks still pass).
+
+- **Long topics stay under 60 (T038)**: every pattern now has at least 4 short forms (about 22 characters
+  of fixed text or less). "budget meal prep for college students" (37 characters) went from 6 to **20 of
+  20** titles under 60. A draft under the 30-character ideal is now a soft miss, like a 60+ draft, so the
+  short forms do not crowd very short topics ("chess", "x") below 30. Fallback order: first 30–59 draft,
+  else the longest under-30 one, else the shortest 60+ one (research R5 amendment).
+- **Leading determiners (T039)**: "my", "your", "our", "these" and the like are kept in the core and add a
+  `determined` trait. No a/an/the/your is added before them, and modifier, adjective and possessive
+  templates avoid them ("Is My First Marathon a Secret Weapon?", not "Is a My First Marathon…").
+- **How-to and questions (T040)**: "how to X" is rewritten to the gerund ("how to start a podcast" →
+  "Starting a Podcast", like `learn piano`). Other question phrasings and bare "how to" get a `clause`
+  trait, and only subject-first `{subject}: …` templates accept it ("Why Sourdough Fails: 5 Mistakes to
+  Stop" style; a test enforces that every other template avoids `clause`).
+- **Mass nouns (T041)**: `GRAMMAR.uncountableHeads` gained music genres (jazz, blues, rock, hip-hop…),
+  materials (glass, wood, clay, leather…), foods and general mass nouns, on linguistic grounds only.
+- **Generic grammar regression (T042)**: every varied SC-006 topic, with and without a keyword, is
+  checked for doubled determiners and articles before question words.
+- **Possessive and "better at" phrasing (T043)**: a new `mass` trait marks uncountable substances
+  ("coffee", "news") as opposed to activities and fields ("chess", "yoga"). `oc-12` ("Master Your …")
+  avoids all uncountable subjects, and `nm-5` ("Get Better at …") and the "Success" template avoid `mass`.
+- **Templates**: still 12 per pattern (6 topic, 6 keyword). The rewordings keep 1–2 power words and
+  at least 2 curiosity checks each, and several gained a curiosity gap ("Really") or a second power
+  word, so the shorter forms did not lower any average.
+
+### Benchmark before Phase 7
+
+The "Benchmark after" report above (generator `fnv1a32-b50b2bc2`, total 78.33).
+
+### Benchmark after Phase 7 (`npm run bench -- --check` against the pre-Phase-7 baseline)
+
+# Title quality benchmark
+
+Topics: 10 · Titles: 200 · Generator: fnv1a32-bf6b5bd3
+
+| Metric | Baseline | Current | Δ | Target | Status |
+| --- | --- | --- | --- | --- | --- |
+| Average total | 78.3 | 78.5 | +0.2 | ≥ 75.0 | met |
+| Average curiosity | 44.2 | 44.5 | +0.3 | — | — |
+| Average clarity | 94.0 | 94.0 | 0.0 | — | — |
+| Average length | 99.7 | 100.0 | +0.3 | — | — |
+| Average power words | 82.4 | 82.8 | +0.4 | — | — |
+| Average keyword match | 71.4 | 71.4 | 0.0 | — | — |
+| Zero-power-word titles | 0 (0.0%) | 0 (0.0%) | 0 (0.0) | < 20% | met |
+| Titles of 60+ characters | 0 (0.0%) | 0 (0.0%) | 0 (0.0) | < 5% | met |
+
+## Grammar (tricky topics)
+
+Topics: 16 · Titles: 320 · Problems: 0 · SC-004: met
+
+none
+
+## Merge check
+
+PASS: every average is at or above baseline and there are no grammar problems.
+
+The baseline was then reset (FR-015a) with
+`npm run bench -- --write-baseline --reason "002-better-title-templates Phase 7: grammar convergence (T038-T043)"`.
+`bench/baseline.json` now holds these figures in `current` (total 78.535) and the pre-Phase-7 figures in
+`previous`, with the reason. `--check` against the new baseline passes.
+
 ## Note on the 63.3 baseline vs the 64.8 in the feature request (research R7)
 
 The 10 topics behind the request's figures (64.8 total, curiosity 36, power words 27.8, 114/200
@@ -123,8 +187,9 @@ mismatches (e.g. "master" applied to running shoes), not grammar problems. Detai
 
 ## Validation
 
-- `npm test`: 13 files, 777 tests pass (grammar, checker, template invariants, bench, generator incl.
-  hand-approved titles, SC-006/SC-007, pattern fit, scorer integrity)
+- `npm test`: 13 files, 942 tests pass after Phase 7 (777 before it): grammar, checker, template
+  invariants incl. short-form and refined-trait coverage, bench, generator incl. hand-approved titles,
+  SC-006/SC-007, pattern fit, scorer integrity
 - `npm run lint`, `npm run typecheck`, `npm run build`: clean
 - `npm run test:e2e`: smoke test passes offline with no API key
 - `git diff main -- src/lib/scorer.ts tests/unit/scorer.test.ts src/app src/lib/csv.ts src/lib/view.ts src/lib/polish`: empty
