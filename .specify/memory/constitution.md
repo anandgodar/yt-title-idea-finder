@@ -1,27 +1,30 @@
 <!--
 Sync Impact Report
 ==================
-Version change: (unversioned template) → 1.0.0
-Bump rationale: Initial ratification; all placeholders replaced with concrete governance.
+Version change: 1.0.0 → 1.1.0
+Bump rationale: MINOR. One principle added (VII) and Principle V materially expanded with a
+measurable quality bar. No principle removed or redefined, so this is not a MAJOR change.
 
-Modified principles (template slot → new title):
-  - [PRINCIPLE_1_NAME] → I. Simplicity First
-  - [PRINCIPLE_2_NAME] → II. Offline by Default, No API Key Required
-  - [PRINCIPLE_3_NAME] → III. Secrets Never Committed
-  - [PRINCIPLE_4_NAME] → IV. Transparent, Explainable Scoring
-  - [PRINCIPLE_5_NAME] → V. Test What Matters
+Modified principles:
+  - V. Test What Matters (title unchanged). Added the quality benchmark (10 topics x 20
+    ideas), the no-regression rule for generation changes, and the scoring-integrity rule.
 Added principles:
-  - VI. Accessible, Fast UI (user requested six principles; template had five slots)
-Added sections:
-  - Technology & Performance Constraints (was [SECTION_2_NAME])
-  - Development Workflow & Quality Gates (was [SECTION_3_NAME])
+  - VII. Titles Must Read Naturally
+Added sections: none
 Removed sections: none
+Other edits:
+  - Development Workflow & Quality Gates: Constitution Check now covers Principles I–VII;
+    merge gate now requires the benchmark to run without lowering the average.
 
 Templates requiring updates: none modified by this command (templates read the
 constitution at runtime).
   - .specify/templates/plan-template.md — ✅ "Constitution Check" gates derive from this file
   - .specify/templates/spec-template.md — ✅ no changes required
   - .specify/templates/tasks-template.md — ✅ no changes required
+
+Follow-up (not placeholders, but required before Principle V's benchmark rule can be met):
+  - The benchmark script, fixed topic fixture and committed baseline do not exist yet.
+    They are implementation work for a feature spec.
 
 Deferred TODOs: none.
 
@@ -96,8 +99,32 @@ the way it did and how to improve it.
 - `npm test` MUST pass before any merge to `main`.
 - UI tests are encouraged for critical interactions but MUST NOT block core logic work.
 
+**Quality benchmark**:
+
+- The repo MUST ship a fixed, committed benchmark of 10 topics x 20 ideas per topic (200
+  titles), runnable with a single documented command.
+- The benchmark MUST report: the average total score; the average of each sub-score
+  (curiosity, clarity, length, power words, keyword match); the share of titles with zero
+  power words; and the share of titles of 60 or more characters.
+- The benchmark topics and idea count MUST NOT change without a constitution-level reason
+  recorded in the change; a baseline of the current results MUST be committed alongside it.
+- Any change to generation (templates, word lists, topic handling, ranking) MUST NOT lower
+  the benchmark average total score versus the committed baseline. The before/after
+  benchmark output MUST be included in the change description.
+
+**Scoring integrity**:
+
+- Quality improvements MUST come from better titles, never from changing scoring rules,
+  weights, thresholds or word lists to produce higher numbers.
+- A change to the scorer MUST be a separate change from any generation change, MUST be
+  justified on what makes a better title (not on the benchmark result), and MUST report
+  the benchmark under both the old and new rules before the baseline is reset.
+- Generation MUST NOT special-case the benchmark topics or otherwise target the benchmark
+  instead of general title quality.
+
 **Rationale**: The generator and scorer are the product; testing them first protects the
-value that users actually rely on.
+value that users actually rely on. A fixed benchmark makes quality measurable, and keeping
+the scorer out of the improvement loop keeps that measure honest.
 
 ### VI. Accessible, Fast UI
 
@@ -112,6 +139,22 @@ value that users actually rely on.
 
 **Rationale**: A fast, accessible tool serves every creator and keeps the iterate-and-compare
 loop feeling instant.
+
+### VII. Titles Must Read Naturally
+
+- Every generated title MUST be grammatical English that a creator would actually publish.
+  Templates that produce broken phrasing (e.g. "Does Espresso Machine Really Take") MUST be
+  fixed or removed.
+- Titles MUST use correct articles ("a"/"an"/"the" where English requires one) and correct
+  singular/plural agreement between the topic and the surrounding words.
+- Titles MUST be under 60 characters wherever the pattern allows. A title MAY reach 60 or
+  more characters only when the user's topic itself makes a shorter grammatical title
+  impossible.
+- Generator tests MUST include grammar cases: singular and plural topics, topics starting
+  with a vowel sound, and multi-word topics, each checked against expected natural output.
+
+**Rationale**: A high score on an awkward title is worthless; creators only use titles they
+would be comfortable publishing as written.
 
 ## Technology & Performance Constraints
 
@@ -129,11 +172,12 @@ loop feeling instant.
 ## Development Workflow & Quality Gates
 
 - Work follows the Spec Kit flow: specify → (clarify) → plan → tasks → implement.
-- Every plan MUST include a Constitution Check confirming compliance with Principles I–VI
+- Every plan MUST include a Constitution Check confirming compliance with Principles I–VII
   and listing any justified deviations in a Complexity Tracking table.
 - Task ordering MUST place generator/scorer implementation and their Vitest tests before
   UI polish tasks.
-- Before merging to `main`: tests pass, no secrets in the diff, `.env.example` is updated
+- Before merging to `main`: tests pass, the quality benchmark runs and its average total
+  score is not lower than the committed baseline, no secrets in the diff, `.env.example` is updated
   for any new variable, new dependencies are justified, and keyboard/contrast checks have
   been performed on changed UI.
 
@@ -149,4 +193,4 @@ loop feeling instant.
 - **Compliance review**: Each plan's Constitution Check and each merge review MUST verify
   compliance. Deviations MUST be justified in writing; unjustified complexity is rejected.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 1.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
