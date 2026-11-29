@@ -49,11 +49,12 @@ export const PATTERNS = [
  * - "{keyword} Success" / "Better at {topic}": anything but activities and fields (uncountable, not mass)
  * - anything but subject-first "{subject}: …" templates: clause (a question or "how to" is no noun)
  * - any added article ({a:…}/{the:…}), possessive or "Which {keyword}": unknownCount (a name such
- *   as "python" takes none)
+ *   as "python" or "new york" takes none)
  * - modifiers, adjectives, possessives and "Master {the:topic}": superlative ("the best camera" is
  *   a pick, not a thing to master, and "5 Best Camera Mistakes" breaks the phrase)
  * - price comparisons ("Cheap vs Expensive", "Budget or Premium", "Best Value"): animate (people or
- *   animals) and intangible ("news", "history"); "Master {the:topic}" and "Old vs New": animate
+ *   animals) and intangible ("news", "history"); any "Master …" framing: animate and intangible;
+ *   "Worth It", "Beginner vs Pro" and "Old vs New": animate; "Why Your … Fail": animate and intangible
  * Every pattern has at least 4 templates with ~22 characters of fixed text or less, so a subject of
  * up to ~37 characters still gives titles under 60 (Constitution VII, FR-003).
  * Every template carries 1–2 power words and passes at least 2 curiosity checks by construction.
@@ -67,6 +68,8 @@ const MODIFIER_LONG = [...MODIFIER, 'long'] as const satisfies readonly TopicTra
 const SHORT_OBJECT = ['verbPhrase', 'clause', 'unknownCount', 'superlative', 'animate'] as const satisfies readonly TopicTrait[];
 const OBJECT = [...SHORT_OBJECT, 'postModified'] as const satisfies readonly TopicTrait[];
 const POSSESSIVE = ['verbPhrase', 'postModified', 'clause', 'determined', 'unknownCount', 'superlative'] as const satisfies readonly TopicTrait[];
+/** Any "Master …" framing: not for people or animals ("Master Dogs") or things like news. */
+const MASTERY = ['animate', 'intangible'] as const satisfies readonly TopicTrait[];
 /** Price comparisons: only for things that can be bought. */
 const PRICE = ['animate', 'intangible'] as const satisfies readonly TopicTrait[];
 const COUNT_ADJECTIVE = ['singular', 'verbPhrase', 'postModified', 'determined', 'clause', 'superlative', 'animate'] as const satisfies readonly TopicTrait[];
@@ -76,22 +79,22 @@ const ACTIVITY_ONLY = ['singular', 'plural', 'verbPhrase', 'postModified', 'mass
 
 export const TEMPLATES = {
   'outcome-constraint': [
-    { id: 'oc-1', text: '{topic}: How to Master {It|Them} Fast {constraint}' },
+    { id: 'oc-1', text: '{topic}: How to Master {It|Them} Fast {constraint}', avoid: MASTERY },
     { id: 'oc-2', text: '{topic}: Fast Wins in {timeframe}?' },
-    { id: 'oc-3', text: 'Master {the:topic} Without Stress', avoid: SHORT_OBJECT },
+    { id: 'oc-3', text: 'Master {the:topic} Without Stress', avoid: [...SHORT_OBJECT, 'intangible'] },
     { id: 'oc-4', text: '{topic} in {timeframe}? Easy Wins', avoid: CLAUSE },
-    { id: 'oc-5', text: "How I'd Master {the:topic} Fast {constraint}", avoid: OBJECT },
-    { id: 'oc-6', text: '{topic}: Easy to Master Without Stress' },
-    { id: 'oc-7', text: '{keyword} Without Stress: Master {It|Them} Fast', avoid: CLAUSE },
+    { id: 'oc-5', text: "How I'd Master {the:topic} Fast {constraint}", avoid: [...OBJECT, 'intangible'] },
+    { id: 'oc-6', text: '{topic}: Easy to Master Without Stress', avoid: MASTERY },
+    { id: 'oc-7', text: '{keyword} Without Stress: Master {It|Them} Fast', avoid: [...CLAUSE, ...MASTERY] },
     { id: 'oc-8', text: '{keyword}: Easy Wins in {timeframe}?' },
     { id: 'oc-9', text: '{keyword}: The Secret to Faster Results {constraint}' },
     { id: 'oc-10', text: '{keyword} {constraint}: Why the Best Improve Fast', avoid: CLAUSE },
     { id: 'oc-11', text: '{keyword} Success {constraint}? The Honest Secret', avoid: ACTIVITY_ONLY },
-    { id: 'oc-12', text: 'How to Master Your {keyword} Fast {constraint}', avoid: [...POSSESSIVE, 'uncountable', 'animate'] },
+    { id: 'oc-12', text: 'How to Master Your {keyword} Fast {constraint}', avoid: [...POSSESSIVE, 'uncountable', ...MASTERY] },
   ],
   'mistake-fix': [
     { id: 'mf-1', text: '{number} {topic} Mistakes and the Simple Fix', avoid: MODIFIER },
-    { id: 'mf-2', text: 'Why Your {topic} {Fails|Fail} (and the Easy Fix)', avoid: POSSESSIVE },
+    { id: 'mf-2', text: 'Why Your {topic} {Fails|Fail} (and the Easy Fix)', avoid: [...POSSESSIVE, 'animate', 'intangible'] },
     { id: 'mf-3', text: '{topic}: Stop {number} Mistakes Fast' },
     { id: 'mf-4', text: '{topic} Gone Wrong? Easy Fix', avoid: CLAUSE },
     { id: 'mf-5', text: '{topic}: Stop These {number} Simple Mistakes' },
@@ -107,7 +110,7 @@ export const TEMPLATES = {
     { id: 'nm-1', text: '{number} Simple {topic} Secrets That Actually Work', avoid: MODIFIER_LONG },
     { id: 'nm-2', text: '{topic}: {number} Secrets for Faster Progress' },
     { id: 'nm-3', text: '{topic}: {number} Fast, Easy Wins' },
-    { id: 'nm-4', text: '{topic}: {number} Essential Steps to Master {It|Them}' },
+    { id: 'nm-4', text: '{topic}: {number} Essential Steps to Master {It|Them}', avoid: MASTERY },
     { id: 'nm-5', text: '{number} Easy Ways to Get Better at {topic} Fast', avoid: ['singular', 'plural', 'postModified', 'mass', 'clause', 'superlative'] },
     { id: 'nm-6', text: '{topic}: {number} Simple Secrets' },
     { id: 'nm-7', text: '{keyword}: {number} Best Pro Secrets' },
@@ -120,29 +123,29 @@ export const TEMPLATES = {
   versus: [
     { id: 'vs-1', text: 'Cheap vs Expensive {topic}: Which Is Best?', avoid: [...COUNT_ADJECTIVE_LONG, ...PRICE] },
     { id: 'vs-2', text: '{topic}: Best Value or Hype?', avoid: PRICE },
-    { id: 'vs-3', text: '{topic}: Beginner vs Pro, Honest Results' },
+    { id: 'vs-3', text: '{topic}: Beginner vs Pro, Honest Results', avoid: ['animate'] },
     { id: 'vs-4', text: '{topic}: DIY or Pro? Best Bet' },
     { id: 'vs-5', text: '{topic}: Budget or Premium? Best Pick', avoid: PRICE },
     { id: 'vs-6', text: 'Old vs New {topic}: The Surprising Winner', avoid: [...COUNT_ADJECTIVE, 'intangible'] },
     { id: 'vs-7', text: '{keyword}: Cheap vs Pricey, Honest Results', avoid: PRICE },
-    { id: 'vs-8', text: '{keyword}: Worth It or Not? An Honest Test' },
+    { id: 'vs-8', text: '{keyword}: Worth It or Not? An Honest Test', avoid: ['animate'] },
     { id: 'vs-9', text: '{keyword}: Easy or Overrated?' },
     { id: 'vs-10', text: '{keyword}: Quick Fix or Hype?' },
-    { id: 'vs-11', text: 'Budget vs Premium {keyword}: The Surprising Winner', avoid: [...COUNT_ADJECTIVE_LONG, ...PRICE] },
+    { id: 'vs-11', text: '{keyword}: Old or New? The Honest Secret' },
     { id: 'vs-12', text: 'The Best {keyword} Choice: Cheap or Premium?', avoid: [...MODIFIER, ...PRICE] },
   ],
   question: [
-    { id: 'q-1', text: 'What Really Makes {the:topic} Easy to Master?', avoid: [...ARTICLE, 'superlative'] },
-    { id: 'q-2', text: 'Why {Is|Are} {the:topic} So Hard to Master?', avoid: [...ARTICLE, 'superlative'] },
-    { id: 'q-3', text: 'Can You Master {the:topic} Fast?', avoid: SHORT_OBJECT },
-    { id: 'q-4', text: 'How Do the Pros Master {the:topic} So Fast?', avoid: OBJECT },
-    { id: 'q-5', text: 'Honest Review: {Is|Are} {a:topic} Really Worth It?', avoid: ARTICLE },
+    { id: 'q-1', text: 'What Really Makes {the:topic} Easy to Master?', avoid: [...ARTICLE, 'superlative', ...MASTERY] },
+    { id: 'q-2', text: 'Why {Is|Are} {the:topic} So Hard to Master?', avoid: [...ARTICLE, 'superlative', ...MASTERY] },
+    { id: 'q-3', text: 'Can You Master {the:topic} Fast?', avoid: [...SHORT_OBJECT, 'intangible'] },
+    { id: 'q-4', text: 'How Do the Pros Master {the:topic} So Fast?', avoid: [...OBJECT, 'intangible'] },
+    { id: 'q-5', text: 'Honest Review: {Is|Are} {a:topic} Really Worth It?', avoid: [...ARTICLE, 'animate'] },
     { id: 'q-6', text: '{Is|Are} {a:topic} {a Secret Weapon|Secret Weapons}?', avoid: ARTICLE },
     { id: 'q-7', text: 'Which {keyword} {Is|Are} Actually Best for {audience}?', avoid: ['uncountable', 'verbPhrase', 'postModified', 'long', 'determined', 'clause', 'unknownCount', 'superlative', 'animate'] },
-    { id: 'q-8', text: '{keyword}: How Long to Really Master {It|Them}?' },
+    { id: 'q-8', text: '{keyword}: How Long to Really Master {It|Them}?', avoid: MASTERY },
     { id: 'q-9', text: '{keyword}: How Do the Best Improve So Fast?' },
     { id: 'q-10', text: '{keyword}: Are You Making These {number} Simple Mistakes?', avoid: ['long'] },
-    { id: 'q-11', text: '{keyword}: Simple to Master?' },
+    { id: 'q-11', text: '{keyword}: The Simple Secret?' },
     { id: 'q-12', text: "{keyword}: What's the Secret?" },
   ],
 } as const satisfies Record<PatternId, readonly Template[]>;
@@ -243,8 +246,9 @@ export const GRAMMAR = {
   /** Suffixes of fields of study, read as uncountable fields like "-ics" ("biology", "chemistry"). */
   fieldSuffixes: ['ology', 'istry'],
   /**
-   * Common countable nouns that may stand alone as a topic and take a/an ("a ukulele"). Any other
-   * single word that is singular by form gets `unknownCount` and no added article.
+   * Common countable nouns that may head a topic and take a/an ("a ukulele", "an espresso machine").
+   * Any other head that is singular by form ("python", "new york") gets `unknownCount` and no added
+   * article.
    */
   countableNouns: [
     'ukulele', 'guitar', 'piano', 'violin', 'cello', 'drum', 'flute', 'trumpet', 'saxophone', 'harmonica',
@@ -257,6 +261,16 @@ export const GRAMMAR = {
     'parrot', 'podcast', 'blog', 'website', 'channel', 'newsletter', 'startup', 'business', 'resume',
     'portfolio', 'interview', 'essay', 'novel', 'book', 'poem', 'song', 'album', 'marathon', 'triathlon',
     'workout', 'diet', 'budget', 'wedding', 'tattoo', 'haircut', 'beard', 'watch', 'wristwatch', 'ring',
+    // Everyday heads of compound nouns ("espresso machine", "wedding speech", "sourdough starter").
+    'machine', 'maker', 'fryer', 'oven', 'stove', 'grill', 'blender', 'mixer', 'kettle', 'grinder', 'pan',
+    'pot', 'knife', 'starter', 'speech', 'presentation', 'course', 'class', 'lesson', 'exam', 'test', 'degree',
+    'plan', 'routine', 'schedule', 'recipe', 'meal', 'dish', 'snack', 'salad', 'soup', 'pizza', 'loaf',
+    'gym', 'setup', 'kit', 'tool', 'app', 'game', 'console', 'controller', 'headset', 'tv', 'television',
+    'video', 'vlog', 'photo', 'picture', 'sketch', 'story', 'script', 'letter',
+    'project', 'system', 'engine', 'battery', 'charger', 'light', 'lamp', 'heater', 'fan', 'table', 'shelf',
+    'cabinet', 'bag', 'suitcase', 'shoe', 'boot', 'jacket', 'coat', 'dress', 'suit', 'shirt', 'sweater',
+    'quilt', 'blanket', 'rug', 'lawn', 'pool', 'deck', 'fence', 'roof', 'garage', 'shed', 'trip', 'vacation',
+    'holiday', 'party', 'job', 'career', 'raise', 'loan', 'mortgage', 'account', 'habit', 'goal',
   ],
   /** Heads naming people or animals, singular and plural. */
   animateHeads: [

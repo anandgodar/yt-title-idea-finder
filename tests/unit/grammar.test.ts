@@ -94,6 +94,18 @@ const CASES: Array<[string, Expect]> = [
   ['kids', { core: 'kids', leadingArticle: null, head: 'kids', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
   ['dogs', { core: 'dogs', leadingArticle: null, head: 'dogs', number: 'plural', vowelSound: false, traits: ['animate', 'plural'] }],
   ['history', { core: 'history', leadingArticle: null, head: 'history', number: 'uncountable', vowelSound: false, traits: ['intangible', 'uncountable'] }],
+  // Multi-word names (T052): a singular head that is not a known countable noun takes no article.
+  ['new york', { core: 'new york', leadingArticle: null, head: 'york', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
+  ['taylor swift', { core: 'taylor swift', leadingArticle: null, head: 'swift', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
+  ['music theory', { core: 'music theory', leadingArticle: null, head: 'theory', number: 'singular', vowelSound: false, traits: ['singular', 'unknownCount'] }],
+  ['new york pizza for beginners', { core: 'new york pizza for beginners', leadingArticle: null, head: 'pizza', number: 'singular', vowelSound: false, traits: ['long', 'postModified', 'singular'] }],
+  // Common compound heads stay countable and keep a/an.
+  ['wedding speech', { core: 'wedding speech', leadingArticle: null, head: 'speech', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['sourdough starter', { core: 'sourdough starter', leadingArticle: null, head: 'starter', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['eight-week plan', { core: 'eight-week plan', leadingArticle: null, head: 'plan', number: 'singular', vowelSound: true, traits: ['singular'] }],
+  // A typed article or a superlative settles the article.
+  ['the new york marathon', { core: 'new york marathon', leadingArticle: 'the', head: 'marathon', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['the big apple', { core: 'big apple', leadingArticle: 'the', head: 'apple', number: 'singular', vowelSound: false, traits: ['singular'] }],
 ];
 
 describe('analyzePhrase', () => {
@@ -198,6 +210,10 @@ describe('indefiniteArticle / renderPhrase / agree', () => {
     ['best camera for vlogging', 'best camera for vlogging', 'the best camera for vlogging', 'the best camera for vlogging'],
     ['top budget phones', 'top budget phones', 'the top budget phones', 'the top budget phones'],
     ['paint a room', 'painting a room', 'painting a room', 'painting a room'],
+    ['new york', 'new york', 'new york', 'new york'],
+    ['taylor swift', 'taylor swift', 'taylor swift', 'taylor swift'],
+    ['wedding speech', 'wedding speech', 'a wedding speech', 'the wedding speech'],
+    ['the big apple', 'big apple', 'the big apple', 'the big apple'],
   ])('%j renders bare/a/the as %j / %j / %j', (s, b, a, the) => {
     expect(renderPhrase(p(s), 'bare')).toBe(b);
     expect(renderPhrase(p(s), 'a')).toBe(a);

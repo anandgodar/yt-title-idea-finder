@@ -149,10 +149,11 @@ describe('refined trait coverage (T039–T043)', () => {
 });
 
 // T045–T049: the Phase 8 traits, in the combinations analyzePhrase can produce. unknownCount is
-// only ever a lone singular word; superlative and animate are noun phrases of any number;
-// intangible heads are uncountable (news, history) or plural.
+// always singular, and since T052 may be multi-word ("new york", "taylor swift for beginners");
+// superlative and animate are noun phrases of any number; intangible heads are uncountable (news,
+// history) or plural.
 const PHASE8: TopicTrait[][] = [
-  ['singular', 'unknownCount'],
+  ...subsets(['postModified', 'long'] as const).map((s) => ['singular', 'unknownCount', ...s] as TopicTrait[]),
   ...(['singular', 'plural', 'uncountable'] as const).flatMap((n) =>
     subsets(['postModified', 'long'] as const).flatMap((s) => [
       [n, 'superlative', ...s] as TopicTrait[],
@@ -180,6 +181,18 @@ describe('Phase 8 trait coverage (T045–T049)', () => {
         expect(t.avoid ?? [], t.id).toContain('animate');
         expect(t.avoid ?? [], t.id).toContain('intangible');
       }
+    }
+  });
+
+  // T053 / FR-006 / SC-010: "Master …" never for people, animals or intangibles; "Worth It",
+  // "Your … Fail" and "Beginner vs Pro" never for people or animals.
+  it('"Master", "Worth It", "Your … Fail" and "Beginner vs Pro" templates avoid animate subjects', () => {
+    for (const { t } of ALL) {
+      if (/master/i.test(t.text)) {
+        expect(t.avoid ?? [], t.id).toContain('animate');
+        expect(t.avoid ?? [], t.id).toContain('intangible');
+      }
+      if (/worth it|your \{(topic|keyword)\} \{fails|beginner vs pro/i.test(t.text)) expect(t.avoid ?? [], t.id).toContain('animate');
     }
   });
 });

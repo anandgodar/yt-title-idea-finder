@@ -147,7 +147,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     expect(plain).toContain('Why Is the Espresso Machine So Hard to Master?');
     expect(titles('espresso machine', 'latte art')).toContain('How Do the Pros Master the Espresso Machine So Fast?');
     expect(titles('espresso machine', 'milk frothing')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
-    expect(titles('espresso machine', 'budget')).toContain('Is an Espresso Machine a Secret Weapon?');
+    expect(titles('espresso machine', 'milk frothing')).toContain('Is an Espresso Machine a Secret Weapon?');
     for (const [topic, kw] of [['espresso machine'], ['espresso machine', 'latte art'], ['espresso machine', 'milk frothing'], ['espresso machine', 'budget'], ['home espresso for beginners', 'espresso machine']]) {
       for (const t of titles(topic!, kw)) {
         expect(t).not.toMatch(/\b(does|is|was|has) espresso machine\b/i);
@@ -221,7 +221,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
         }
       }
     }
-    expect(titles('my first marathon')).toContain('Is My First Marathon a Secret Weapon?');
+    expect(titles('my first marathon', 'training')).toContain('How Do the Pros Master My First Marathon So Fast?');
     expect(titles('my first marathon')).toContain('What Really Makes My First Marathon Easy to Master?');
     expect(titles('my first marathon', 'training')).toContain('Honest Review: Is My First Marathon Really Worth It?');
   });
@@ -280,7 +280,7 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
         }
       }
     }
-    expect(titles('computer science')).toContain('Honest Review: Is Computer Science Really Worth It?');
+    expect(titles('computer science', 'quick tips')).toContain('Honest Review: Is Computer Science Really Worth It?');
     expect(titles('data science')).toContain('Is Data Science a Secret Weapon?');
     // A known countable noun keeps its article.
     expect(titles('ukulele')).toContain('Honest Review: Is a Ukulele Really Worth It?');
@@ -325,6 +325,46 @@ describe('grammar-aware titles (FR-001, FR-019)', () => {
     }
   });
 
+  // T052 / FR-001 / FR-002: a multi-word name takes no article, possessive or "Which".
+  it('multi-word names: "new york" and "taylor swift" render bare; common compounds keep a/an', () => {
+    for (const topic of ['new york', 'taylor swift']) {
+      for (const kw of [undefined, 'quick tips']) {
+        for (const t of titles(topic, kw)) {
+          expect(t).not.toMatch(new RegExp(`\\b(a|an|the|your|which) ${topic}\\b`, 'i'));
+          expect(t).not.toMatch(new RegExp(`master (the |your )?${topic}`, 'i'));
+        }
+      }
+    }
+    expect(titles('new york')).toContain('New York: How Long to Really Master It?');
+    expect(titles('taylor swift')).toContain('Taylor Swift: Beginner vs Pro, Honest Results');
+    expect(titles('espresso machine', 'milk frothing')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
+    expect(titles('wedding speech', 'quick tips')).toContain('Honest Review: Is a Wedding Speech Really Worth It?');
+    expect(titles('wedding speech')).toContain('How Do the Pros Master the Wedding Speech So Fast?');
+    expect(titles('ukulele')).toContain('Honest Review: Is a Ukulele Really Worth It?');
+  });
+
+  // T053 / FR-006 / SC-010: no "Master", "Worth It" or "Your … Fail" framing for people and
+  // animals; no "Master" or "Your … Fail" for things like news.
+  it('people, animals and intangibles: no "Master", "Worth It" or "Your … Fail" framing', () => {
+    for (const topic of ['dogs', 'kids', 'news']) {
+      for (const t of titles(topic)) {
+        expect(t).not.toMatch(/\bmaster\b/i);
+        expect(t).not.toMatch(/\byour \w+ fails?\b/i);
+        if (topic !== 'news') {
+          expect(t).not.toMatch(/worth it/i);
+          expect(t).not.toMatch(/beginner vs pro/i);
+        }
+      }
+    }
+    // The keyword is the subject of keyword templates; the topic templates still follow the rules.
+    for (const topic of ['dogs', 'kids']) {
+      for (const t of titles(topic, 'quick tips')) {
+        expect(t).not.toMatch(new RegExp(`master (the |your )?${topic}|your ${topic} fail|${topic}: how long to really master`, 'i'));
+        expect(t).not.toMatch(new RegExp(`(is|are) (an? )?${topic} really worth it`, 'i'));
+      }
+    }
+  });
+
   it('the rule checker finds zero problems on all 16 tricky entries (SC-004)', () => {
     expect(TRICKY).toHaveLength(16);
     for (const entry of TRICKY) {
@@ -357,6 +397,8 @@ const VARIED = [
   // names, fields, verb phrases, superlatives, people and intangibles (T045–T049)
   'minecraft', 'excel', 'python', 'data science', 'computer science', 'paint a room', 'cook rice',
   'best camera for vlogging', 'top budget phones', 'kids', 'news',
+  // multi-word names and common compound nouns (T052)
+  'new york', 'taylor swift', 'wedding speech', 'dogs',
 ];
 
 describe('SC-006 / SC-007', () => {
@@ -388,6 +430,9 @@ describe('SC-006 / SC-007', () => {
         expect(t).not.toMatch(/\bthe (minecraft|excel|python)\b/i);
         expect(t).not.toMatch(/\b(a|an) \w+ science\b/i);
         expect(t).not.toMatch(/\bmaster the (paint|cook|train|clean|plant|fold|install|repair|style)\b/i);
+        // T052: multi-word names take no article, possessive or "Which".
+        expect(t).not.toMatch(/\b(a|an|the|your) (new york|taylor swift)\b/i);
+        expect(t).not.toMatch(/\bwhich taylor swift\b/i);
       }
     },
   );

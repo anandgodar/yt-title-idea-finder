@@ -144,12 +144,12 @@ export function analyzePhrase(phrase: string): PhraseInfo {
   if (superlative) traits.add('superlative');
   if (nounPhrase && ANIMATE.has(bare(head))) traits.add('animate');
   if (nounPhrase && INTANGIBLE.has(bare(head))) traits.add('intangible');
-  // One word, singular by form, not a known countable noun: possibly a name ("python", "excel",
-  // "minecraft") or a mass noun ("golf"), so no article is added. A typed article settles it, and a
-  // single letter or symbol is not a word to judge.
-  const letters = (words[0]!.match(/\p{L}/gu) ?? []).length;
+  // Singular by form with a head that is not a known countable noun: possibly a name ("python",
+  // "excel", "new york", "taylor swift") or a mass noun ("golf"), so no article, possessive or
+  // "Which" is added. A typed article settles it, and a single letter or symbol is not a word to judge.
+  const letters = (head.match(/\p{L}/gu) ?? []).length;
   if (
-    nounPhrase && !determined && leadingArticle === null && words.length === 1 && number === 'singular' &&
+    nounPhrase && !determined && !superlative && leadingArticle === null && number === 'singular' &&
     letters >= 2 && !COUNTABLE.has(bare(head))
   ) {
     traits.add('unknownCount');
@@ -175,8 +175,8 @@ export function indefiniteArticle(info: PhraseInfo): 'a' | 'an' {
 
 /**
  * Renders the phrase for a slot form (contracts/template-syntax.md § Slot forms).
- * - `bare`: the core. A subject with its own determiner ("my …"), a clause or a single word of
- *   unknown countability ("python") always renders bare.
+ * - `bare`: the core. A subject with its own determiner ("my …"), a clause or a head of unknown
+ *   countability ("python", "new york") always renders bare.
  * - `a`: a/an + core for singular countable; "the" for a typed "the" or a superlative ("the best
  *   camera"), never "a best"; otherwise the core.
  * - `the`: "the" + core for singular countable, a typed "the" or a superlative; otherwise the core.
