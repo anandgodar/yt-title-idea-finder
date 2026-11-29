@@ -1,14 +1,17 @@
-// Deterministic template-based generator (research R3). One PRNG, consumed in a fixed order.
-import { DUPLICATE_RETRIES, PATTERNS, SLOT_WORDS, TEMPLATES } from './config';
-import { toTitleCase } from './normalize';
+// Deterministic template-based generator (research R3; grammar-aware slots from
+// specs/002-better-title-templates contracts/template-syntax.md). One PRNG, consumed in a fixed order.
+import { DUPLICATE_RETRIES, LENGTH, PATTERNS, SLOT_WORDS, TEMPLATES } from './config';
+import { agree, analyzePhrase, renderPhrase } from './grammar';
+import { countGraphemes, toTitleCase } from './normalize';
 import { mulberry32, pick, shuffle, type Prng } from './random';
 import { scoreTitle } from './scorer';
-import type { IdeaSet, PatternId, Template, TitleIdea, TitleRequest } from './types';
+import type { IdeaSet, PatternId, PhraseInfo, Template, TitleIdea, TitleRequest } from './types';
 
 const IDEAS_PER_PATTERN = 4;
-const KEYWORD_SLOT = '{keyword}';
+const PLACEHOLDER = /\{([^{}]+)\}/g;
 
 type SlotName = keyof typeof SLOT_WORDS;
+type SubjectKind = 'topic' | 'keyword';
 
 interface Draft {
   text: string;
@@ -16,53 +19,105 @@ interface Draft {
   hasKeyword: boolean;
 }
 
-function hasKeywordSlot(t: Template): boolean {
-  return t.text.includes(KEYWORD_SLOT);
+/** The subject phrases of one request, analysed once. */
+interface Subjects {
+  topic: PhraseInfo;
+  /** The keyword, or the full topic when no keyword was given (research R4). */
+  keyword: PhraseInfo;
 }
 
-function fillTemplate(template: Template, request: TitleRequest, rng: Prng): string {
-  const filled = template.text.replace(/\{(\w+)\}/g, (_whole, slot: string) => {
-    if (slot === 'topic') return request.topic;
-    if (slot === 'keyword') return request.keyword ?? request.mainTerms.join(' ');
-    return pick(rng, SLOT_WORDS[slot as SlotName]);
+/** Which subject a template uses: the first `topic`/`keyword` slot in its text. */
+export function subjectOf(t: Template): SubjectKind {
+  for (const [, inner] of t.text.matchAll(PLACEHOLDER)) {
+    const name = inner!.includes(':') ? inner!.split(':')[1] : inner;
+    if (name === 'topic' || name === 'keyword') return name;
+  }
+  return 'topic';
+}
+
+function usable(t: Template, subjects: Subjects): boolean {
+  if (!t.avoid || t.avoid.length === 0) return true;
+  const traits = subjects[subjectOf(t)].traits;
+  return !t.avoid.some((a) => traits.includes(a));
+}
+
+function fillTemplate(template: Template, subjects: Subjects, rng: Prng): string {
+  const subject = subjects[subjectOf(template)];
+  const filled = template.text.replace(PLACEHOLDER, (_whole, inner: string) => {
+    if (inner.includes('|')) {
+      const [singular, plural] = inner.split('|') as [string, string];
+      return agree(subject, singular, plural);
+    }
+    if (inner.includes(':')) {
+      const [form, name] = inner.split(':') as ['a' | 'the', SubjectKind];
+      return renderPhrase(subjects[name], form);
+    }
+    if (inner === 'topic' || inner === 'keyword') return renderPhrase(subjects[inner], 'bare');
+    return pick(rng, SLOT_WORDS[inner as SlotName]);
   });
   return toTitleCase(filled.replace(/\s+/g, ' ').trim());
 }
 
-/**
- * Draws a unique title from `template`, re-drawing slots up to DUPLICATE_RETRIES times.
- * Returns null if every attempt duplicates an existing title.
- */
-function draw(template: Template, request: TitleRequest, rng: Prng, seen: Set<string>): Draft | null {
-  for (let attempt = 0; attempt < DUPLICATE_RETRIES; attempt++) {
-    const text = fillTemplate(template, request, rng);
-    const key = text.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      return { text, templateId: template.id, hasKeyword: request.keyword !== null && hasKeywordSlot(template) };
-    }
-  }
-  return null;
+interface Attempt {
+  /** A unique draft under the length guideline. */
+  ok: Draft | null;
+  /** The shortest unique draft at or over the guideline, if every attempt was over. */
+  over: { draft: Draft; length: number } | null;
 }
 
-function draftsForPattern(pattern: PatternId, request: TitleRequest, rng: Prng, seen: Set<string>): Draft[] {
-  const order = shuffle<Template>(rng, TEMPLATES[pattern]);
-  // Each planned slot names the pool it draws from; on failure it falls back to the next unused
-  // template from the same pool, then from any pool.
+/**
+ * Draws from `template` up to DUPLICATE_RETRIES times. A duplicate is redrawn; a draft of 60 or
+ * more characters is a soft failure: it is redrawn too, and the shortest one is remembered (R5).
+ */
+function attempt(template: Template, request: TitleRequest, subjects: Subjects, rng: Prng, seen: Set<string>): Attempt {
+  const hasKeyword = request.keyword !== null && subjectOf(template) === 'keyword';
+  let over: Attempt['over'] = null;
+  for (let i = 0; i < DUPLICATE_RETRIES; i++) {
+    const text = fillTemplate(template, subjects, rng);
+    if (seen.has(text.toLowerCase())) continue;
+    const draft = { text, templateId: template.id, hasKeyword };
+    const length = countGraphemes(text);
+    if (length < LENGTH.overLimit) return { ok: draft, over: null };
+    if (!over || length < over.length) over = { draft, length };
+  }
+  return { ok: null, over };
+}
+
+function draftsForPattern(
+  pattern: PatternId,
+  request: TitleRequest,
+  subjects: Subjects,
+  rng: Prng,
+  seen: Set<string>,
+): Draft[] {
+  const compatible = TEMPLATES[pattern].filter((t) => usable(t, subjects));
+  const order = shuffle<Template>(rng, compatible);
+  // Each planned slot names the pool it draws from; it falls back to the other pool. Within the
+  // pools, the first template giving a unique title under 60 characters wins; otherwise the
+  // shortest unique over-length draft seen is used (only when the topic itself is that long).
+  const isKw = (t: Template) => subjectOf(t) === 'keyword';
   const pools: Template[][] =
-    request.keyword !== null ? [order.filter(hasKeywordSlot), order.filter((t) => !hasKeywordSlot(t))] : [order];
+    request.keyword !== null ? [order.filter(isKw), order.filter((t) => !isKw(t))] : [order];
   const plan = request.keyword !== null ? [0, 1, 0, 1] : [0, 0, 0, 0];
 
   const drafts: Draft[] = [];
   for (const poolIndex of plan) {
-    let draft: Draft | null = null;
-    const candidates = () => [pools[poolIndex]!, ...pools.filter((_, i) => i !== poolIndex)];
-    for (const pool of candidates()) {
-      while (!draft && pool.length > 0) draft = draw(pool.shift()!, request, rng, seen);
-      if (draft) break;
+    let chosen: { draft: Draft; pool: Template[]; index: number } | null = null;
+    let fallback: { draft: Draft; length: number; pool: Template[]; index: number } | null = null;
+    const candidates = [pools[poolIndex]!, ...pools.filter((_, i) => i !== poolIndex)];
+    for (const pool of candidates) {
+      for (let index = 0; index < pool.length && !chosen; index++) {
+        const a = attempt(pool[index]!, request, subjects, rng, seen);
+        if (a.ok) chosen = { draft: a.ok, pool, index };
+        else if (a.over && (!fallback || a.over.length < fallback.length)) fallback = { ...a.over, pool, index };
+      }
+      if (chosen) break;
     }
-    if (!draft) throw new Error(`generateIdeas: ran out of templates for ${pattern}`);
-    drafts.push(draft);
+    const pickd = chosen ?? fallback;
+    if (!pickd) throw new Error(`generateIdeas: ran out of templates for ${pattern}`);
+    pickd.pool.splice(pickd.index, 1);
+    seen.add(pickd.draft.text.toLowerCase());
+    drafts.push(pickd.draft);
   }
   return drafts;
 }
@@ -70,7 +125,9 @@ function draftsForPattern(pattern: PatternId, request: TitleRequest, rng: Prng, 
 export function generateIdeas(request: TitleRequest): IdeaSet {
   const rng = mulberry32(request.seed);
   const seen = new Set<string>();
-  const byPattern = PATTERNS.map((p) => draftsForPattern(p.id, request, rng, seen));
+  const topic = analyzePhrase(request.topic);
+  const subjects: Subjects = { topic, keyword: request.keyword !== null ? analyzePhrase(request.keyword) : topic };
+  const byPattern = PATTERNS.map((p) => draftsForPattern(p.id, request, subjects, rng, seen));
 
   const ideas: TitleIdea[] = [];
   for (let round = 0; round < IDEAS_PER_PATTERN; round++) {

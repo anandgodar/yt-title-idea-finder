@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { agree, analyzePhrase, gerund, indefiniteArticle, renderPhrase, startsWithVowelSound } from '../../src/lib/grammar';
+import { normalize } from '../../src/lib/normalize';
+import type { PhraseInfo, TopicTrait } from '../../src/lib/types';
+
+type Expect = Pick<PhraseInfo, 'core' | 'leadingArticle' | 'head' | 'number' | 'vowelSound'> & { traits: TopicTrait[] };
+
+// The 16 tricky topics (bench/tricky-topics.json) plus a handful of general topics.
+const CASES: Array<[string, Expect]> = [
+  ['air fryers', { core: 'air fryers', leadingArticle: null, head: 'fryers', number: 'plural', vowelSound: true, traits: ['plural'] }],
+  ['houseplants', { core: 'houseplants', leadingArticle: null, head: 'houseplants', number: 'plural', vowelSound: false, traits: ['plural'] }],
+  ['sourdough starters', { core: 'sourdough starters', leadingArticle: null, head: 'starters', number: 'plural', vowelSound: false, traits: ['plural'] }],
+  ['electric guitar', { core: 'electric guitar', leadingArticle: null, head: 'guitar', number: 'singular', vowelSound: true, traits: ['singular'] }],
+  ['online course', { core: 'online course', leadingArticle: null, head: 'course', number: 'singular', vowelSound: true, traits: ['singular'] }],
+  ['hour-long workout', { core: 'hour-long workout', leadingArticle: null, head: 'workout', number: 'singular', vowelSound: true, traits: ['singular'] }],
+  ['ukulele', { core: 'ukulele', leadingArticle: null, head: 'ukulele', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['one-pot meals', { core: 'one-pot meals', leadingArticle: null, head: 'meals', number: 'plural', vowelSound: false, traits: ['plural'] }],
+  ['coffee', { core: 'coffee', leadingArticle: null, head: 'coffee', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['home espresso', { core: 'home espresso', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['personal finance', { core: 'personal finance', leadingArticle: null, head: 'finance', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  [
+    'budget meal prep for college students',
+    { core: 'budget meal prep for college students', leadingArticle: null, head: 'prep', number: 'uncountable', vowelSound: false, traits: ['long', 'postModified', 'uncountable'] },
+  ],
+  [
+    'beginner watercolor painting techniques',
+    { core: 'beginner watercolor painting techniques', leadingArticle: null, head: 'techniques', number: 'plural', vowelSound: false, traits: ['long', 'plural'] },
+  ],
+  ['the keto diet', { core: 'keto diet', leadingArticle: 'the', head: 'diet', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['learn piano', { core: 'learning piano', leadingArticle: null, head: 'piano', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  [
+    'home espresso for beginners',
+    { core: 'home espresso for beginners', leadingArticle: null, head: 'espresso', number: 'uncountable', vowelSound: false, traits: ['postModified', 'uncountable'] },
+  ],
+  ['espresso machine', { core: 'espresso machine', leadingArticle: null, head: 'machine', number: 'singular', vowelSound: true, traits: ['singular'] }],
+  // General topics.
+  ['chess', { core: 'chess', leadingArticle: null, head: 'chess', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['vegetable gardening', { core: 'vegetable gardening', leadingArticle: null, head: 'gardening', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['index funds', { core: 'index funds', leadingArticle: null, head: 'funds', number: 'plural', vowelSound: true, traits: ['plural'] }],
+  ['bake bread', { core: 'baking bread', leadingArticle: null, head: 'bread', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['swim faster', { core: 'swimming faster', leadingArticle: null, head: 'faster', number: 'uncountable', vowelSound: false, traits: ['uncountable', 'verbPhrase'] }],
+  ['an umbrella', { core: 'umbrella', leadingArticle: 'an', head: 'umbrella', number: 'singular', vowelSound: true, traits: ['singular'] }],
+  ['university applications', { core: 'university applications', leadingArticle: null, head: 'applications', number: 'plural', vowelSound: false, traits: ['plural'] }],
+  ['electronics', { core: 'electronics', leadingArticle: null, head: 'electronics', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
+  ['glass', { core: 'glass', leadingArticle: null, head: 'glass', number: 'singular', vowelSound: false, traits: ['singular'] }],
+  ['raising children', { core: 'raising children', leadingArticle: null, head: 'children', number: 'plural', vowelSound: false, traits: ['plural'] }],
+  ['learning spanish fast', { core: 'learning spanish fast', leadingArticle: null, head: 'spanish', number: 'uncountable', vowelSound: false, traits: ['uncountable'] }],
+  ['8-bit music', { core: '8-bit music', leadingArticle: null, head: 'music', number: 'uncountable', vowelSound: true, traits: ['uncountable'] }],
+  [
+    'restoring vintage mechanical wristwatches',
+    { core: 'restoring vintage mechanical wristwatches', leadingArticle: null, head: 'wristwatches', number: 'plural', vowelSound: false, traits: ['long', 'plural'] },
+  ],
+];
+
+describe('analyzePhrase', () => {
+  it.each(CASES)('%j', (phrase, expected) => {
+    expect(analyzePhrase(phrase)).toEqual({ raw: phrase, ...expected });
+  });
+
+  it('is total: any normalized non-empty string gives a valid PhraseInfo', () => {
+    const inputs = ['a', 'the', 'an', 'x', '$', '🎸', 'how to', 'the the', 'a b c d e f g', 'learn', '日本語', "rock 'n' roll", 's', 'ss', 'is'];
+    for (const s of inputs.map(normalize)) {
+      const info = analyzePhrase(s);
+      expect(info.core.length, s).toBeGreaterThan(0);
+      expect(['singular', 'plural', 'uncountable']).toContain(info.number);
+      expect(info.traits.filter((t) => ['singular', 'plural', 'uncountable'].includes(t))).toEqual([info.number]);
+      expect(info.traits).toEqual([...new Set(info.traits)].sort());
+    }
+  });
+
+  it('marks long phrases by word count and by characters', () => {
+    expect(analyzePhrase('one two three four five').traits).toContain('long');
+    expect(analyzePhrase('one two three four').traits).not.toContain('long');
+    expect(analyzePhrase('supercalifragilistic expialidocious x').traits).toContain('long');
+  });
+
+  it('only treats a leading verb as a verb phrase with 2+ words', () => {
+    expect(analyzePhrase('learn').traits).not.toContain('verbPhrase');
+    expect(analyzePhrase('learn').core).toBe('learn');
+  });
+});
+
+describe('gerund', () => {
+  it.each([
+    ['learn', 'learning'],
+    ['bake', 'baking'],
+    ['swim', 'swimming'],
+    ['knit', 'knitting'],
+    ['write', 'writing'],
+    ['study', 'studying'],
+    ['edit', 'editing'],
+    ['tie', 'tying'],
+    ['see', 'seeing'],
+  ])('%s → %s', (v, g) => expect(gerund(v)).toBe(g));
+});
+
+describe('startsWithVowelSound', () => {
+  it.each([
+    ['electric', true],
+    ['online', true],
+    ['hour', true],
+    ['8', true],
+    ['11', true],
+    ['18', true],
+    ['80s', true],
+    ['ukulele', false],
+    ['one-pot', false],
+    ['uni', false],
+    ['eu', false],
+    ['use', false],
+    ['10', false],
+    ['house', false],
+  ])('%s → %s', (w, v) => expect(startsWithVowelSound(w)).toBe(v));
+});
+
+describe('indefiniteArticle / renderPhrase / agree', () => {
+  const p = (s: string) => analyzePhrase(s);
+
+  it('chooses a/an by sound', () => {
+    expect(indefiniteArticle(p('electric guitar'))).toBe('an');
+    expect(indefiniteArticle(p('hour-long workout'))).toBe('an');
+    expect(indefiniteArticle(p('ukulele'))).toBe('a');
+    expect(indefiniteArticle(p('espresso machine'))).toBe('an');
+  });
+
+  it.each([
+    ['espresso machine', 'espresso machine', 'an espresso machine', 'the espresso machine'],
+    ['air fryers', 'air fryers', 'air fryers', 'air fryers'],
+    ['coffee', 'coffee', 'coffee', 'coffee'],
+    ['the keto diet', 'keto diet', 'the keto diet', 'the keto diet'],
+    ['learn piano', 'learning piano', 'learning piano', 'learning piano'],
+    ['ukulele', 'ukulele', 'a ukulele', 'the ukulele'],
+    ['an umbrella', 'umbrella', 'an umbrella', 'the umbrella'],
+  ])('%j renders bare/a/the as %j / %j / %j', (s, b, a, the) => {
+    expect(renderPhrase(p(s), 'bare')).toBe(b);
+    expect(renderPhrase(p(s), 'a')).toBe(a);
+    expect(renderPhrase(p(s), 'the')).toBe(the);
+  });
+
+  it('agrees with plural subjects and treats uncountable and verb phrases as singular', () => {
+    expect(agree(p('sourdough starters'), 'Fails', 'Fail')).toBe('Fail');
+    expect(agree(p('ukulele'), 'Is', 'Are')).toBe('Is');
+    expect(agree(p('coffee'), 'Is', 'Are')).toBe('Is');
+    expect(agree(p('learn piano'), 'Is', 'Are')).toBe('Is');
+  });
+});

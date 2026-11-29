@@ -1,11 +1,21 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PATTERNS } from '../../src/lib/config';
+import { checkTitle } from '../../bench/grammar-check';
+import type { BenchmarkTopic, TrickyTopic } from '../../bench/run';
+import { PATTERNS, TEMPLATES } from '../../src/lib/config';
 import { generateIdeas } from '../../src/lib/generator';
 import { validateRequest } from '../../src/lib/request';
 import { scoreTitle } from '../../src/lib/scorer';
-import type { IdeaSet, TitleRequest } from '../../src/lib/types';
+import type { IdeaSet, PatternId, Template, TitleRequest } from '../../src/lib/types';
+import { hasPatternMarker } from './helpers/pattern-marker';
+
+const BENCH: BenchmarkTopic[] = JSON.parse(readFileSync(join(__dirname, '../../bench/topics.json'), 'utf8'));
+const TRICKY: TrickyTopic[] = JSON.parse(readFileSync(join(__dirname, '../../bench/tricky-topics.json'), 'utf8'));
+
+function titles(topic: string, keyword?: string): string[] {
+  return generateIdeas(req(topic, keyword)).ideas.map((i) => i.text);
+}
 
 function req(topic: string, keyword?: string): TitleRequest {
   const r = validateRequest({ topic, keyword });
@@ -115,6 +125,145 @@ describe('generateIdeas', () => {
     generateIdeas(r);
     expect(performance.now() - start).toBeLessThan(50);
   });
+
+  // Principle VI / plan § Performance Goals: trait analysis and up to 12 templates per pattern
+  // must stay well inside the budget, including the long-topic fallback path.
+  it.each([
+    ['typical', 'chess', 'opening traps'],
+    ['long', 'budget meal prep for college students on a tight weekly budget', undefined],
+  ])('generates and scores a %s topic in under 50 ms', (_kind, topic, keyword) => {
+    const r = req(topic, keyword);
+    generateIdeas(r); // warm-up
+    const start = performance.now();
+    generateIdeas(r);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+});
+
+// FR-019: hand-approved expected titles per category, alongside the FR-016a rule checker.
+describe('grammar-aware titles (FR-001, FR-019)', () => {
+  it('singular: "espresso machine" gets an article where a verb needs one', () => {
+    const plain = titles('espresso machine');
+    expect(plain).toContain('Why Is the Espresso Machine So Hard to Master?');
+    expect(plain).toContain('How Do the Pros Master the Espresso Machine So Fast?');
+    expect(titles('espresso machine', 'milk frothing')).toContain('Honest Review: Is an Espresso Machine Really Worth It?');
+    expect(titles('espresso machine', 'budget')).toContain('Is an Espresso Machine a Secret Weapon?');
+    for (const [topic, kw] of [['espresso machine'], ['espresso machine', 'milk frothing'], ['espresso machine', 'budget'], ['home espresso for beginners', 'espresso machine']]) {
+      for (const t of titles(topic!, kw)) {
+        expect(t).not.toMatch(/\b(does|is|was|has) espresso machine\b/i);
+        expect(t).not.toMatch(/\ba espresso\b/i);
+      }
+    }
+  });
+
+  it('plural: "sourdough starters" agrees with its verbs and never takes a/an', () => {
+    expect(titles('sourdough starters', 'hydration')).toContain('Why Your Sourdough Starters Fail (and the Easy Fix)');
+    expect(titles('sourdough starters')).toContain('Why Are Sourdough Starters So Hard to Master?');
+    for (const kw of [undefined, 'hydration', 'budget', 'beginners']) {
+      for (const t of titles('sourdough starters', kw)) {
+        expect(t).not.toMatch(/sourdough starters (fails|is|has|does)\b/i);
+        expect(t).not.toMatch(/\b(a|an|is|does|this|that) sourdough starters\b/i);
+      }
+    }
+  });
+
+  it('vowel sound: "an Electric Guitar", "a Ukulele"', () => {
+    const guitar = [...titles('electric guitar', 'chords'), ...titles('electric guitar', 'strumming')];
+    expect(guitar).toContain('Honest Review: Is an Electric Guitar Really Worth It?');
+    expect(guitar).toContain('Is an Electric Guitar a Secret Weapon?');
+    expect(titles('electric guitar')).toContain('Why Is the Electric Guitar So Hard to Master?');
+    expect(titles('ukulele', 'chords')).toContain('Is a Ukulele a Secret Weapon?');
+    for (const t of [...guitar, ...titles('electric guitar'), ...titles('ukulele'), ...titles('ukulele', 'chords')]) {
+      expect(t).not.toMatch(/\ba electric\b|\ban ukulele\b/i);
+    }
+  });
+
+  it('multi-word: "budget meal prep for college students" is grammatical and under 60 where possible', () => {
+    const set = generateIdeas(req('budget meal prep for college students'));
+    const entry = TRICKY.find((t) => t.topic === 'budget meal prep for college students')!;
+    expect(set.ideas.map((i) => i.text)).toContain('Is Budget Meal Prep for College Students a Secret Weapon?');
+    for (const i of set.ideas) expect(checkTitle(i.text, entry)).toEqual([]);
+    // Every pattern has a compatible template that fits this 37-character topic under 60.
+    for (const p of PATTERNS) {
+      const under = set.ideas.filter((i) => i.pattern === p.id && !i.score.overLength);
+      expect(under.length, p.id).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('the rule checker finds zero problems on all 16 tricky entries (SC-004)', () => {
+    expect(TRICKY).toHaveLength(16);
+    for (const entry of TRICKY) {
+      for (const t of titles(entry.topic, entry.keyword)) expect(checkTitle(t, entry), t).toEqual([]);
+    }
+  });
+});
+
+// SC-006: 20 unique ideas, 4 per pattern, for every set; SC-007: 100 identical repeats.
+const VARIED = [
+  // singular
+  'espresso machine', 'electric guitar', 'ukulele', 'online course', 'standing desk', 'drone', 'mechanical keyboard',
+  // plural
+  'air fryers', 'houseplants', 'running shoes', 'board games', 'index funds', 'succulents', 'watercolor brushes',
+  // uncountable
+  'coffee', 'personal finance', 'yoga', 'photography', 'vegetable gardening', 'skincare', 'chess', 'music theory',
+  // vowel sound and its exceptions
+  'hour-long workout', 'eu travel', 'one-pot meals', 'unicycle', 'oil painting', 'eight-week plan',
+  // verb phrases
+  'learn piano', 'bake bread', 'build muscle', 'start a podcast', 'swim faster', 'write a novel', 'save money',
+  // leading article
+  'the keto diet', 'a capsule wardrobe', 'an herb garden', 'the stock market',
+  // long and post-modified
+  'budget meal prep for college students', 'beginner watercolor painting techniques', 'home espresso for beginners',
+  'camping with kids in the rain', 'how to negotiate a raise at work',
+  // single words, repetitive and edge cases
+  'cake', 'cake cake', 'x', '3d printing', 'the', 'how to',
+  // a topic that is itself 60+ characters
+  'restoring vintage mechanical wristwatches at home with basic hand tools',
+];
+
+describe('SC-006 / SC-007', () => {
+  it('covers ≥ 50 varied topics including a 60+ character topic', () => {
+    expect(VARIED.length).toBeGreaterThanOrEqual(50);
+    expect(VARIED.some((t) => t.length >= 60)).toBe(true);
+  });
+
+  const SETS: Array<[string, string | undefined]> = [
+    ...BENCH.map((b) => [b.topic, b.keyword] as [string, string | undefined]),
+    ...TRICKY.map((t) => [t.topic, t.keyword] as [string, string | undefined]),
+    ...VARIED.flatMap((t) => [[t, undefined], [t, 'quick tips']] as Array<[string, string | undefined]>),
+  ];
+
+  it.each(SETS)('topic %j keyword %j: 20 unique ideas, 4 per pattern', (topic, keyword) => {
+    assertInvariants(generateIdeas(req(topic, keyword)));
+  });
+
+  it('still produces every title for a topic that is itself 60+ characters', () => {
+    const set = generateIdeas(req('restoring vintage mechanical wristwatches at home with basic hand tools'));
+    assertInvariants(set);
+    expect(set.ideas.every((i) => i.text.length > 0)).toBe(true);
+    expect(set.ideas.every((i) => i.score.overLength)).toBe(true);
+  });
+
+  it('repeats one input 100 times with identical titles, order and scores (SC-007)', () => {
+    const first = generateIdeas(req('sourdough starters', 'hydration'));
+    for (let i = 0; i < 100; i++) expect(generateIdeas(req('sourdough starters', 'hydration'))).toEqual(first);
+  });
+});
+
+// US3-3: each idea genuinely fits the pattern it is labelled with.
+describe('pattern fit (US3-3)', () => {
+  const byId = new Map<string, PatternId>(
+    PATTERNS.flatMap((p) => (TEMPLATES[p.id] as readonly Template[]).map((t) => [t.id, p.id] as [string, PatternId])),
+  );
+  it.each([['chess', 'opening traps'], ['air fryers', undefined], ['learn piano', undefined], ['the keto diet', 'meal plans'], ['electric guitar', undefined]])(
+    '%j / %j',
+    (topic, keyword) => {
+      for (const idea of generateIdeas(req(topic!, keyword)).ideas) {
+        expect(byId.get(idea.templateId), idea.templateId).toBe(idea.pattern);
+        expect(hasPatternMarker(idea.pattern, idea.text), `${idea.pattern}: ${idea.text}`).toBe(true);
+      }
+    },
+  );
 });
 
 describe('src/lib determinism backstop (research R2)', () => {

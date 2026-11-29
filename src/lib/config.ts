@@ -1,6 +1,6 @@
 // THE single source of truth for every tunable value (constitution Principle IV).
 // Data only: no logic. Templates, word lists, curves, weights, rule text and evidence wording.
-import type { ComponentId, PatternId, Template, TitlePattern } from './types';
+import type { ComponentId, PatternId, Template, TitlePattern, TopicTrait } from './types';
 
 /** Ordered: this is also the interleave order of generated ideas (OC, MF, NM, VS, Q). */
 export const PATTERNS = [
@@ -32,74 +32,149 @@ export const PATTERNS = [
 ] as const satisfies readonly TitlePattern[];
 
 /**
- * 8 templates per pattern; exactly 4 contain `{keyword}`.
- * Slots: {topic} {keyword} {number} {outcome} {constraint} {mistake} {alternative} {audience} {timeframe}.
- * `{topic}` and `{keyword}` are inserted as noun phrases, so every template must read correctly
- * with any noun phrase ("chess", "home espresso for beginners").
+ * 12 templates per pattern: 6 with a `{topic}` subject and 6 with a `{keyword}` subject
+ * (specs/002-better-title-templates/contracts/template-syntax.md).
+ *
+ * Subject forms: `{topic}` bare core · `{a:topic}` a/an for singular countable · `{the:topic}`
+ * "the" for singular countable · `{Singular|Plural}` agreement with the subject.
+ * Random slots: {number} {outcome} {constraint} {mistake} {alternative} {audience} {timeframe}.
+ *
+ * `avoid` lists the subject traits a template cannot handle (FR-002):
+ * - bare subject as a modifier ("{topic} Mistakes"): plural, verbPhrase, postModified
+ * - possessive or "Master {the:topic}" style objects: verbPhrase, postModified
+ * - more than about 30 characters of fixed words: long
+ * - "{topic} Success": anything but uncountable (activities and fields)
+ * Every template carries 1–2 power words and passes at least 2 curiosity checks by construction.
  */
+const MODIFIER = ['plural', 'verbPhrase', 'postModified'] as const satisfies readonly TopicTrait[];
+const MODIFIER_LONG = [...MODIFIER, 'long'] as const satisfies readonly TopicTrait[];
+const OBJECT = ['verbPhrase', 'postModified'] as const satisfies readonly TopicTrait[];
+const COUNT_ADJECTIVE = ['singular', 'verbPhrase', 'postModified'] as const satisfies readonly TopicTrait[];
+const COUNT_ADJECTIVE_LONG = [...COUNT_ADJECTIVE, 'long'] as const satisfies readonly TopicTrait[];
+/** "{topic} Success" reads naturally only for activities and fields (uncountable subjects). */
+const ACTIVITY_ONLY = ['singular', 'plural', 'verbPhrase', 'postModified'] as const satisfies readonly TopicTrait[];
+
 export const TEMPLATES = {
   'outcome-constraint': [
-    { id: 'oc-1', text: 'Master {topic} in {timeframe}' },
-    { id: 'oc-2', text: 'Get {outcome} From {topic} {constraint}' },
-    { id: 'oc-3', text: '{topic} {constraint}: The Simple Guide' },
-    { id: 'oc-4', text: 'How to Improve at {topic} {constraint}' },
-    { id: 'oc-5', text: '{keyword} {constraint}: {outcome} in {timeframe}' },
-    { id: 'oc-6', text: 'The Easy Way to {keyword} Success {constraint}' },
-    { id: 'oc-7', text: '{keyword} for {audience}: {outcome} {constraint}' },
-    { id: 'oc-8', text: 'Level Up Your {keyword} in {timeframe}, No Experience Needed' },
+    { id: 'oc-1', text: '{topic}: How to Master {It|Them} Fast {constraint}' },
+    { id: 'oc-2', text: '{topic} in {timeframe}? Master {It|Them} Fast' },
+    { id: 'oc-3', text: '{topic} Without Stress: Faster Results' },
+    { id: 'oc-4', text: '{topic} in {timeframe}? Easy Wins' },
+    { id: 'oc-5', text: "How I'd Master {the:topic} Fast {constraint}", avoid: OBJECT },
+    { id: 'oc-6', text: '{topic} Success in {timeframe}: The Proven Secret', avoid: ACTIVITY_ONLY },
+    { id: 'oc-7', text: '{keyword} Without Stress: Master {It|Them} Fast' },
+    { id: 'oc-8', text: '{keyword} in {timeframe}: Surprising, Fast Results' },
+    { id: 'oc-9', text: '{keyword} {constraint}: The Secret to Faster Results' },
+    { id: 'oc-10', text: '{keyword} {constraint}: Why the Best Improve Fast' },
+    { id: 'oc-11', text: '{keyword} Success {constraint}? The Honest Secret', avoid: ACTIVITY_ONLY },
+    { id: 'oc-12', text: 'How to Master Your {keyword} Fast {constraint}', avoid: OBJECT },
   ],
   'mistake-fix': [
-    { id: 'mf-1', text: 'Stop Making These {number} {topic} Mistakes' },
-    { id: 'mf-2', text: '{number} {topic} Mistakes Beginners Make (and How to Fix Them)' },
-    { id: 'mf-3', text: 'The {topic} Mistake Nobody Tells You About' },
-    { id: 'mf-4', text: 'Stop {mistake}: The {topic} Fix That Actually Works' },
-    { id: 'mf-5', text: '{number} {keyword} Mistakes That Ruin Your Results' },
-    { id: 'mf-6', text: 'Fix This {keyword} Mistake Before It Costs You' },
-    { id: 'mf-7', text: 'Common {keyword} Mistakes and the Easy Fix for Each' },
-    { id: 'mf-8', text: '{mistake}? Here Is How to Fix Your {keyword}' },
+    { id: 'mf-1', text: '{number} {topic} Mistakes and the Simple Fix', avoid: MODIFIER },
+    { id: 'mf-2', text: 'Why Your {topic} {Fails|Fail} (and the Easy Fix)', avoid: OBJECT },
+    { id: 'mf-3', text: '{topic}: {number} Mistakes to Stop (Easy Fix)' },
+    { id: 'mf-4', text: '{topic} Gone Wrong? Easy Fix' },
+    { id: 'mf-5', text: '{topic}: Stop These {number} Simple Mistakes' },
+    { id: 'mf-6', text: '{topic}: {number} Mistakes, One Secret Fix' },
+    { id: 'mf-7', text: '{keyword} Mistakes? The Secret Fix That Works', avoid: MODIFIER_LONG },
+    { id: 'mf-8', text: '{number} {keyword} Mistakes Beginners Make (Easy Fix)', avoid: MODIFIER_LONG },
+    { id: 'mf-9', text: '{keyword}: {number} Common Mistakes (Quick Fix)' },
+    { id: 'mf-10', text: '{keyword}: How to Fix Common Mistakes Fast' },
+    { id: 'mf-11', text: '{keyword}: {number} Wrong Moves and the Simple Fix' },
+    { id: 'mf-12', text: '{keyword}: {number} Mistakes I Wish I Knew About' },
   ],
   'number-method': [
-    { id: 'nm-1', text: '{number} {topic} Tips That Actually Work' },
-    { id: 'nm-2', text: '{number} Simple Steps to Better {topic}' },
-    { id: 'nm-3', text: 'The {number}-Step {topic} Method Anyone Can Follow' },
-    { id: 'nm-4', text: '{number} Proven {topic} Techniques for {audience}' },
-    { id: 'nm-5', text: '{number} {keyword} Tricks I Wish I Knew Sooner' },
-    { id: 'nm-6', text: 'My {number}-Step {keyword} Routine for {outcome}' },
-    { id: 'nm-7', text: '{keyword}: {number} Essential Techniques in {timeframe}' },
-    { id: 'nm-8', text: '{number} {keyword} Secrets the Pros Use' },
+    { id: 'nm-1', text: '{number} Simple {topic} Secrets That Actually Work', avoid: MODIFIER_LONG },
+    { id: 'nm-2', text: '{topic}: {number} Proven Tips for Faster Progress' },
+    { id: 'nm-3', text: '{topic}: {number} Fast, Easy Wins' },
+    { id: 'nm-4', text: '{topic}: {number} Essential Steps to Master {It|Them}' },
+    { id: 'nm-5', text: '{number} Easy Ways to Get Better at {topic} Fast', avoid: ['singular', 'plural', 'postModified'] },
+    { id: 'nm-6', text: '{topic} in {number} Simple Steps: Faster Results' },
+    { id: 'nm-7', text: '{keyword}: {number} Best Secrets the Pros Use' },
+    { id: 'nm-8', text: '{number} Quick {keyword} Secrets I Wish I Knew', avoid: MODIFIER },
+    { id: 'nm-9', text: '{keyword}: {number} Easy Steps to Faster Results' },
+    { id: 'nm-10', text: '{keyword} Made Easy: {number} Secrets That Work' },
+    { id: 'nm-11', text: 'The {number} Best {keyword} Tips for Faster Results', avoid: MODIFIER_LONG },
+    { id: 'nm-12', text: '{keyword} in {number} Steps: The Ultimate Secret' },
   ],
   versus: [
-    { id: 'vs-1', text: '{topic} on a Budget vs All Out: Which Wins?' },
-    { id: 'vs-2', text: '{topic} vs {alternative}: Which Is Better?' },
-    { id: 'vs-3', text: 'Beginner vs Pro: {topic} Compared' },
-    { id: 'vs-4', text: '{alternative} or Classic {topic}? An Honest Comparison' },
-    { id: 'vs-5', text: '{keyword} vs {alternative}: The Honest Truth' },
-    { id: 'vs-6', text: 'Cheap vs Expensive {keyword}: Is It Worth It?' },
-    { id: 'vs-7', text: '{keyword}: {alternative} vs the Classic Method' },
-    { id: 'vs-8', text: 'Old vs New {keyword}: What Actually Works' },
+    { id: 'vs-1', text: 'Cheap vs Expensive {topic}: Which Is Best?', avoid: COUNT_ADJECTIVE_LONG },
+    { id: 'vs-2', text: '{topic}: Best Value or Hype?' },
+    { id: 'vs-3', text: '{topic}: Beginner vs Pro, Honest Results' },
+    { id: 'vs-4', text: '{topic}: DIY or Pro Help, Which Is Best?' },
+    { id: 'vs-5', text: '{topic}: Budget or Premium? Best Pick' },
+    { id: 'vs-6', text: 'Old vs New {topic}: The Surprising Winner', avoid: COUNT_ADJECTIVE },
+    { id: 'vs-7', text: '{keyword}: Cheap vs Pricey, Honest Results' },
+    { id: 'vs-8', text: '{keyword}: Worth It or Not? An Honest Test' },
+    { id: 'vs-9', text: '{keyword}: Beginner vs Pro (Surprising)' },
+    { id: 'vs-10', text: '{keyword}: Quick Fix or Real Fix?' },
+    { id: 'vs-11', text: 'Budget vs Premium {keyword}: The Surprising Winner', avoid: COUNT_ADJECTIVE_LONG },
+    { id: 'vs-12', text: 'The Best {keyword} Choice: Cheap or Premium?', avoid: MODIFIER },
   ],
   question: [
-    { id: 'q-1', text: 'Is {topic} Actually Worth It?' },
-    { id: 'q-2', text: 'Why Is {topic} So Hard? (The Real Answer)' },
-    { id: 'q-3', text: 'What Nobody Tells You About {topic}' },
-    { id: 'q-4', text: 'How Do the Pros Approach {topic}?' },
-    { id: 'q-5', text: 'Is {keyword} Worth It for {audience}?' },
-    { id: 'q-6', text: 'Why Your {keyword} Is Not Working (and the Fix)' },
-    { id: 'q-7', text: 'What Is the Best Way to Learn {keyword}?' },
-    { id: 'q-8', text: 'How Long Does {keyword} Really Take to Master?' },
+    { id: 'q-1', text: 'What Makes {the:topic} So Easy to Master?' },
+    { id: 'q-2', text: 'Why {Is|Are} {the:topic} So Hard to Master?' },
+    { id: 'q-3', text: "What's the Best Way to Master {the:topic}?", avoid: OBJECT },
+    { id: 'q-4', text: 'How Do the Pros Master {the:topic} So Fast?', avoid: OBJECT },
+    { id: 'q-5', text: 'Honest Review: {Is|Are} {a:topic} Really Worth It?' },
+    { id: 'q-6', text: '{Is|Are} {a:topic} {a Secret Weapon|Secret Weapons}?' },
+    { id: 'q-7', text: 'Which {keyword} {Is|Are} Actually Best for {audience}?', avoid: ['uncountable', 'verbPhrase', 'postModified', 'long'] },
+    { id: 'q-8', text: '{keyword}: How Long to Master {It|Them}?' },
+    { id: 'q-9', text: '{keyword}: How Do the Best Improve So Fast?' },
+    { id: 'q-10', text: '{keyword}: Are You Making These {number} Mistakes?' },
+    { id: 'q-11', text: "{keyword}: What's the Quick Fix?" },
+    { id: 'q-12', text: "{keyword}: What's the Secret?" },
   ],
 } as const satisfies Record<PatternId, readonly Template[]>;
 
-/** Word lists for the random slots. Keys match the slot names. */
+/** Word lists for the random slots. Keys match the slot names. Short, and free of power words (R5). */
 export const SLOT_WORDS = {
   number: ['3', '5', '7', '10'],
-  outcome: ['Better Results', 'Pro-Level Results', 'Real Progress', 'Faster Results', 'Results That Last'],
-  constraint: ['Without Expensive Gear', 'on a Tight Budget', 'With Zero Experience', 'in Your Spare Time', 'Without Wasting Money'],
-  mistake: ['Rushing the Basics', 'Skipping Practice', 'Copying the Pros', 'Buying Too Much Gear', 'Ignoring the Fundamentals'],
-  alternative: ['Cheap Gear', 'Premium Gear', 'Doing It Yourself', 'Hiring a Pro', 'Online Courses'],
-  audience: ['Total Beginners', 'Busy People', 'Students', 'Busy Parents', 'Absolute Beginners'],
-  timeframe: ['7 Days', '30 Days', 'One Weekend', '10 Minutes a Day', '2 Weeks'],
+  outcome: ['Better Results', 'Real Progress', 'Pro Results', 'Steady Progress', 'Results That Last'],
+  constraint: ['on a Budget', 'With Zero Experience', 'in Your Spare Time', 'Without Expensive Gear', 'in 10 Minutes a Day'],
+  mistake: ['Rushing the Basics', 'Skipping Practice', 'Copying the Pros', 'Buying Too Much Gear', 'Ignoring the Basics'],
+  alternative: ['the Old Way', 'the Lazy Way', 'the Pro Way', 'the Slow Way', 'the Usual Way'],
+  audience: ['Beginners', 'Busy People', 'Students', 'Busy Parents', 'Total Beginners'],
+  timeframe: ['7 Days', '30 Days', 'One Weekend', '2 Weeks', 'a Month'],
 } as const satisfies Record<string, readonly string[]>;
+
+/**
+ * Lexicon for grammar.ts (specs/002-better-title-templates research R3). General English facts
+ * only: no entry exists to fix a particular topic (FR-007).
+ */
+export const GRAMMAR = {
+  /** A head noun is the last word before the first of these (after the first word). */
+  prepositions: ['for', 'of', 'with', 'in', 'on', 'to', 'at', 'from'],
+  /** Trailing adverbs skipped when finding the head ("learning spanish fast" → "spanish"). */
+  trailingAdverbs: ['fast', 'quickly', 'easily', 'online', 'cheaply', 'alone', 'abroad', 'daily', 'together'],
+  /** Mass nouns from hobby, learning, travel and money domains. */
+  uncountableHeads: [
+    'advice', 'art', 'bread', 'chess', 'coffee', 'cardio', 'equipment', 'espresso', 'finance', 'fitness',
+    'food', 'furniture', 'gear', 'grammar', 'health', 'history', 'homework', 'information', 'jewelry',
+    'knowledge', 'luggage', 'makeup', 'math', 'money', 'music', 'news', 'nutrition', 'photography', 'poetry',
+    'pottery', 'prep', 'research', 'rice', 'skincare', 'sleep', 'software', 'tea', 'travel', 'water',
+    'weather', 'wellness', 'wine', 'yoga', 'english', 'spanish', 'french', 'german', 'japanese', 'italian',
+  ],
+  irregularPlurals: ['people', 'children', 'men', 'women', 'feet', 'teeth', 'mice', 'geese'],
+  /** Words ending in "s" that are not plurals by these endings. */
+  notPluralEndings: ['ss', 'us', 'is', 'ics'],
+  /** Vowel letters read with a consonant sound ("a ukulele", "a one-pot meal"). */
+  consonantSoundPrefixes: ['uni', 'use', 'usu', 'uti', 'uk', 'eu', 'one', 'once', 'ewe'],
+  /** Words with a silent h ("an hour"). Matched as prefixes. */
+  silentH: ['hour', 'honest', 'honor', 'honour', 'heir', 'herb'],
+  /** Numbers read with a vowel sound: any starting with 8, and exactly 11 or 18. */
+  vowelDigits: { leading: '8', exact: ['11', '18'] },
+  /** Unambiguous imperative verbs; a phrase of 2+ words starting with one is a verb phrase. */
+  leadingVerbs: [
+    'learn', 'make', 'build', 'start', 'grow', 'bake', 'play', 'draw', 'write', 'lose', 'fix', 'save',
+    'invest', 'speak', 'sing', 'edit', 'knit', 'sew', 'study', 'read', 'swim', 'ride', 'drive', 'brew',
+    'organize', 'declutter', 'meditate',
+  ],
+  /** Verbs that double their final consonant in the gerund (swim → swimming). */
+  gerundDoubling: ['swim', 'knit', 'plan', 'run', 'jog', 'shop', 'chop', 'skip', 'begin', 'stop', 'sit', 'cut', 'dig'],
+  longWords: 5,
+  longChars: 35,
+} as const;
 
 /** Words that stay lowercase in title case unless they come first (or follow a colon). */
 export const TITLE_CASE_MINOR_WORDS = ['a', 'an', 'the', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'at', 'vs', 'with'] as const;

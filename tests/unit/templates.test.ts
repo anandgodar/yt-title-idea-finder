@@ -1,0 +1,139 @@
+// Authoring invariants for TEMPLATES (specs/002-better-title-templates data-model.md § Template,
+// contracts/template-syntax.md § Authoring checklist).
+import { describe, expect, it } from 'vitest';
+import { PATTERNS, SLOT_WORDS, TEMPLATES } from '../../src/lib/config';
+import { subjectOf } from '../../src/lib/generator';
+import { scoreCuriosity, scorePowerWords } from '../../src/lib/scorer';
+import type { PatternId, Template, TopicTrait } from '../../src/lib/types';
+import { hasPatternMarker } from './helpers/pattern-marker';
+
+const PLACEHOLDER = /\{([^{}]+)\}/g;
+const SLOT_NAMES = Object.keys(SLOT_WORDS) as Array<keyof typeof SLOT_WORDS>;
+/** A neutral stand-in for the subject phrase: no power words, no curiosity words. */
+const NEUTRAL = 'zzz';
+/** Fixed text (incl. punctuation and spaces) longer than this must avoid long subjects (contract § avoid: "about 30"). */
+const LONG_STATIC = 34;
+
+const ALL: Array<{ pattern: PatternId; t: Template }> = PATTERNS.flatMap((p) =>
+  (TEMPLATES[p.id] as readonly Template[]).map((t) => ({ pattern: p.id, t })),
+);
+
+function placeholders(t: Template): string[] {
+  return [...t.text.matchAll(PLACEHOLDER)].map((m) => m[1]!);
+}
+
+/** All renderings of a template's fixed text: each agreement form × each slot-word combination. */
+function renderings(t: Template, opts: { slots: 'all' | 'none' }): string[] {
+  let outs = [t.text];
+  for (const inner of placeholders(t)) {
+    const token = `{${inner}}`;
+    let choices: string[];
+    if (inner.includes('|')) choices = inner.split('|');
+    else if (inner.includes(':') || inner === 'topic' || inner === 'keyword') choices = [NEUTRAL];
+    else if (inner === 'number') choices = opts.slots === 'all' ? [...SLOT_WORDS.number] : ['5'];
+    else choices = opts.slots === 'all' ? [...SLOT_WORDS[inner as keyof typeof SLOT_WORDS]] : [''];
+    outs = outs.flatMap((o) => choices.map((c) => o.replace(token, c)));
+  }
+  return outs.map((o) => o.replace(/\s+/g, ' ').trim());
+}
+
+function staticText(t: Template): string {
+  return t.text.replace(PLACEHOLDER, '').replace(/\s+/g, ' ').trim();
+}
+
+function subsets<T>(xs: readonly T[]): T[][] {
+  return xs.reduce<T[][]>((acc, x) => acc.concat(acc.map((s) => [...s, x])), [[]]);
+}
+
+const NUMBERS = ['singular', 'plural', 'uncountable'] as const;
+const FLAGS = ['verbPhrase', 'postModified', 'long'] as const;
+const TRAIT_SETS: TopicTrait[][] = NUMBERS.flatMap((n) => subsets(FLAGS).map((s) => [n, ...s]));
+
+describe('TEMPLATES shape', () => {
+  it.each(PATTERNS.map((p) => [p.id]))('%s has 12 templates: 6 topic, 6 keyword, ids in order', (id) => {
+    const list = TEMPLATES[id as PatternId] as readonly Template[];
+    expect(list).toHaveLength(12);
+    expect(list.filter((t) => subjectOf(t) === 'topic')).toHaveLength(6);
+    expect(list.filter((t) => subjectOf(t) === 'keyword')).toHaveLength(6);
+    const prefix = list[0]!.id.split('-')[0];
+    expect(list.map((t) => t.id)).toEqual(list.map((_, i) => `${prefix}-${i + 1}`));
+  });
+
+  it('ids are unique', () => {
+    const ids = ALL.map((a) => a.t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it.each(ALL.map((a) => [a.t.id, a.t]))('%s uses exactly one subject kind and only known slots', (_id, t) => {
+    const kinds = new Set<string>();
+    for (const inner of placeholders(t)) {
+      if (inner.includes('|')) {
+        expect(inner.split('|'), inner).toHaveLength(2);
+        continue;
+      }
+      if (inner.includes(':')) {
+        const [form, name] = inner.split(':');
+        expect(['a', 'the']).toContain(form);
+        expect(['topic', 'keyword']).toContain(name);
+        kinds.add(name!);
+        continue;
+      }
+      if (inner === 'topic' || inner === 'keyword') {
+        kinds.add(inner);
+        continue;
+      }
+      expect(SLOT_NAMES as string[]).toContain(inner);
+    }
+    // Every template has a subject, so agreement tokens always have something to agree with.
+    expect(kinds.size).toBe(1);
+  });
+});
+
+describe('trait coverage (FR-002, FR-008)', () => {
+  it.each(TRAIT_SETS.map((s) => [s.join('+'), s]))('%s keeps ≥ 4 templates in each pool', (_name, traits) => {
+    for (const p of PATTERNS) {
+      const list = TEMPLATES[p.id] as readonly Template[];
+      const ok = list.filter((t) => !(t.avoid ?? []).some((a) => traits.includes(a)));
+      expect(ok.filter((t) => subjectOf(t) === 'topic').length, `${p.id} topic`).toBeGreaterThanOrEqual(4);
+      expect(ok.filter((t) => subjectOf(t) === 'keyword').length, `${p.id} keyword`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('long fixed text avoids long subjects', () => {
+    for (const { t } of ALL) {
+      if (staticText(t).length > LONG_STATIC) expect(t.avoid ?? [], `${t.id}: "${staticText(t)}"`).toContain('long');
+    }
+  });
+});
+
+describe('power words and curiosity by construction (FR-004, FR-005)', () => {
+  it.each(ALL.map((a) => [a.t.id, a.t]))('%s has 1–2 power words, never 3+ with any slot words', (_id, t) => {
+    for (const text of renderings(t, { slots: 'none' })) {
+      const n = scorePowerWords(text).matches!.length;
+      expect(n, text).toBeGreaterThanOrEqual(1);
+      expect(n, text).toBeLessThanOrEqual(2);
+    }
+    for (const text of renderings(t, { slots: 'all' })) {
+      expect(scorePowerWords(text).matches!.length, text).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it.each(ALL.map((a) => [a.t.id, a.t]))('%s passes ≥ 2 curiosity checks on its fixed text', (_id, t) => {
+    for (const text of renderings(t, { slots: 'none' })) {
+      const passed = scoreCuriosity(text).checks!.filter((c) => c.passed).length;
+      expect(passed, text).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('slot words contain no power words', () => {
+    for (const name of SLOT_NAMES) {
+      for (const w of SLOT_WORDS[name]) expect(scorePowerWords(w).matches, `${name}: ${w}`).toEqual([]);
+    }
+  });
+});
+
+describe('pattern markers (FR-006)', () => {
+  it.each(ALL.map((a) => [a.t.id, a.pattern, a.t]))('%s carries the %s marker', (_id, pattern, t) => {
+    expect(hasPatternMarker(pattern, t.text)).toBe(true);
+  });
+});

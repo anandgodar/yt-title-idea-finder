@@ -12,11 +12,38 @@ export interface TitlePattern {
   description: string;
 }
 
-/** A fill-in template. `{slot}` placeholders are filled by the generator. */
+/**
+ * Grammatical traits of a subject phrase (specs/002-better-title-templates/data-model.md).
+ * Exactly one of singular, plural or uncountable applies; the others are optional flags.
+ */
+export type TopicTrait = 'singular' | 'plural' | 'uncountable' | 'verbPhrase' | 'postModified' | 'long';
+
+/** Output of `analyzePhrase()` in grammar.ts. */
+export interface PhraseInfo {
+  /** The normalized phrase as given. */
+  raw: string;
+  /** `raw` without a leading article; the gerund form for verb phrases ("learning piano"). Never empty. */
+  core: string;
+  leadingArticle: 'the' | 'a' | 'an' | null;
+  /** Last word before the first preposition, or the last word. */
+  head: string;
+  number: 'singular' | 'plural' | 'uncountable';
+  /** `core` opens with a vowel sound (takes "an"). */
+  vowelSound: boolean;
+  /** `number` plus whichever flags apply; sorted, no duplicates. */
+  traits: TopicTrait[];
+}
+
+/**
+ * A fill-in template. `{slot}` placeholders are filled by the generator; the slot syntax is in
+ * specs/002-better-title-templates/contracts/template-syntax.md.
+ */
 export interface Template {
   /** e.g. `mf-3` */
   id: string;
   text: string;
+  /** The template is not used when its subject phrase has any of these traits (FR-002). */
+  readonly avoid?: readonly TopicTrait[];
 }
 
 export interface TitleRequest {
