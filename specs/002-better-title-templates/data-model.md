@@ -98,6 +98,11 @@ reason (Principle V).
 `Kind` = `singular` \| `plural` \| `uncountable` \| `vowel-sound` \| `consonant-sound` \| `long`
 \| `leading-article` \| `leading-verb` \| `keyword-insertion`.
 
+`Kind` is deliberately a separate vocabulary from the product's `TopicTrait` (e.g. `leading-verb`
+vs `verbPhrase`; no trait for a leading article, which `PhraseInfo.leadingArticle` covers). The
+checker judges titles against these hand-written tags, never against `analyzePhrase()`, so a
+generator bug cannot hide itself (plan § Summary, research R8). Do not merge or alias the two.
+
 The file holds exactly the 16 entries from FR-016 (320 titles). Each entry has exactly one of
 singular, plural or uncountable, and exactly one of vowel-sound or consonant-sound.
 

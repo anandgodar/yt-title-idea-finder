@@ -135,7 +135,10 @@ All Technical Context unknowns are resolved below. Nothing is left as NEEDS CLAR
   | 10 | video editing | premiere pro |
 
   The set mixes singular countable, plural, uncountable, vowel-sound, multi-word and keyword
-  cases. It does not overlap the tricky list.
+  cases. It overlaps the tricky list in exactly one entry, on purpose: #1 ("home espresso for
+  beginners" + "espresso machine") is also the tricky list's keyword-insertion case, because it is
+  the spec's own failing example. The two runs measure different things (scores vs grammar), so the
+  overlap does not double-count anything.
 - **Finding**: The 10 topics behind the spec's 64.8 figure were never committed. A prototype run of
   this set on the current generator (commit `6fd7a7b`) gives: total **63.305**, curiosity 37.9,
   clarity 93.8, length 91.44, power words 22.3, keyword match 71.075, zero-power-word **129/200**,

@@ -32,7 +32,7 @@ A creator enters a topic (and optionally a keyword) and gets 20 ideas, as today.
 
 1. **Given** the topic "espresso machine", **When** the creator generates ideas, **Then** no title contains phrasing like "Does Espresso Machine Really Take" — the topic is used with a correct article or rephrased so the sentence is grammatical (e.g. "How Long Does an Espresso Machine Really Take to Master?").
 2. **Given** a plural topic such as "sourdough starters", **When** ideas are generated, **Then** every verb and determiner that refers to the topic agrees with the plural (e.g. "Why Sourdough Starters Fail", never "Why Sourdough Starters Fails" or "a Sourdough Starters").
-3. **Given** a topic starting with a vowel sound such as "electric guitar" or "hour-long workouts", **When** ideas are generated, **Then** any indefinite article before the topic is "an" when the sound is a vowel and "a" otherwise (e.g. "an Electric Guitar", "a Ukulele").
+3. **Given** a topic starting with a vowel sound such as "electric guitar" or "hour-long workout", **When** ideas are generated, **Then** any indefinite article before the topic is "an" when the sound is a vowel and "a" otherwise (e.g. "an Electric Guitar", "a Ukulele").
 4. **Given** a long multi-word topic such as "budget meal prep for college students", **When** ideas are generated, **Then** every title is grammatical, and titles stay under 60 characters wherever a grammatical title of that length is possible for that topic.
 5. **Given** any topic, **When** ideas are generated, **Then** there are still exactly 20 unique ideas, exactly 4 of each of the five patterns, each labelled with its pattern.
 
@@ -51,7 +51,7 @@ A contributor (or anyone who cloned the project) runs a single documented comman
 1. **Given** a clean checkout with dependencies installed, **When** the contributor runs the benchmark command, **Then** it prints: average total, average curiosity, clarity, length, power words and keyword match, the count and percentage of zero-power-word titles, the count and percentage of titles of 60+ characters, and the tricky-topic grammar result, all without network access.
 2. **Given** the benchmark has been run, **When** the contributor looks at the output, **Then** each figure is shown next to the committed baseline value and its difference, and each target from Success Criteria is marked as met or not met.
 3. **Given** the benchmark is run twice on the same code, **When** the outputs are compared, **Then** they are identical.
-4. **Given** the generator as it existed before this feature, **When** the benchmark is run against it, **Then** the results are the pre-feature baseline (recorded as the "previous baseline" after FR-015a's reset; expected to match the figures in the feature description: average total 64.8, curiosity 36, power words 27.8, 114/200 zero-power-word titles, 46/200 titles of 60+ characters).
+4. **Given** the generator as it existed before this feature, **When** the benchmark is run against it, **Then** the results are the pre-feature baseline (recorded as the "previous baseline" after FR-015a's reset). The feature description quotes 64.8 total, curiosity 36, power words 27.8, 114/200 zero-power-word and 46/200 60+-character titles, measured on an uncommitted topic set; per the first Assumption, the committed measurement is the reference and any difference is noted in the change description.
 5. **Given** a change that lowers the average total below the committed baseline, **When** the benchmark is run, **Then** the output makes the regression obvious and the merge check fails, naming the regressed metric.
 6. **Given** a change that raises the average total but lowers one sub-score average (e.g. curiosity) below its baseline, **When** the merge check is run, **Then** it fails and names that sub-score.
 7. **Given** a change that keeps every average at or above baseline and has no grammar problems but misses an SC-001 to SC-003 target, **When** the merge check is run, **Then** it passes and the report shows that target as "not met".
@@ -96,7 +96,7 @@ A returning creator uses the tool exactly as before: same inputs, same controls,
 - **FR-002**: Any template that cannot produce a grammatical title for a given kind of topic (e.g. a template that only works for singular nouns) MUST either adapt its wording to the topic or not be used for that topic.
 - **FR-003**: Generated titles MUST be under 60 characters wherever the pattern allows; a title MAY reach 60 or more characters only when the topic itself makes a shorter grammatical title impossible.
 - **FR-004**: Most generated titles MUST include one or two power words from the existing documented power-word list, used where they read naturally; titles MUST NOT be stuffed with three or more power words as a way to raise scores.
-- **FR-005**: Most generated titles MUST include at least one real curiosity hook as defined by the existing curiosity checks (open question or why/how hook, specific number, contrast, promised outcome, or curiosity-gap phrase), and the hook MUST make sense for the topic.
+- **FR-005**: Most generated titles MUST include at least one real curiosity hook as defined by the existing curiosity checks (open question or why/how hook, specific number, contrast, promised outcome, or curiosity-gap phrase), and the hook MUST make sense for the topic. "Most" is guaranteed by construction: every template's fixed wording passes at least 2 of the 5 curiosity checks (contracts/template-syntax.md § Authoring checklist, enforced by tests), and the benchmark tracks it through average curiosity (SC-005).
 - **FR-006**: Each title MUST genuinely fit its labelled pattern (Outcome + Constraint, Mistake + Fix, Number + Method, Versus, Question).
 - **FR-007**: Quality improvements MUST apply to topics in general; generation MUST NOT special-case the benchmark topics or the tricky-topic list.
 
@@ -144,11 +144,11 @@ A returning creator uses the tool exactly as before: same inputs, same controls,
 
 ### Measurable Outcomes
 
-- **SC-001**: The benchmark average total score is at least 75/100 (baseline: 64.8).
-- **SC-002**: Fewer than 20% of benchmark titles (fewer than 40 of 200) contain zero power words (baseline: 114 of 200, 57%).
-- **SC-003**: Fewer than 5% of benchmark titles (fewer than 10 of 200) are 60 characters or longer (baseline: 46 of 200, 23%).
+- **SC-001**: The benchmark average total score is at least 75/100 (baseline: see bench/baseline.json).
+- **SC-002**: Fewer than 20% of benchmark titles (fewer than 40 of 200) contain zero power words (baseline: see bench/baseline.json).
+- **SC-003**: Fewer than 5% of benchmark titles (fewer than 10 of 200) are 60 characters or longer (baseline: see bench/baseline.json).
 - **SC-004**: Zero grammar problems across all titles generated for the tricky-topic list.
-- **SC-005**: Average curiosity and average power-word sub-scores are both higher than baseline (baseline: 36 and 27.8), and no sub-score average falls below its baseline value.
+- **SC-005**: Average curiosity and average power-word sub-scores are both higher than baseline (baseline: see bench/baseline.json), and no sub-score average falls below its baseline value.
 - **SC-006**: 100% of generated sets — for the benchmark topics, the tricky topics, and a set of at least 50 varied topics — contain exactly 20 unique ideas with exactly 4 per pattern.
 - **SC-007**: Repeating the same input 100 times yields identical titles, order and scores 100% of the time.
 - **SC-008**: Scoring any title gives the same result before and after this feature, for 100% of titles in the existing test suite and the baseline benchmark titles.
